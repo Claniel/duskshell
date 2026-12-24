@@ -1,6 +1,6 @@
 import XCTest
 
-/// The pictures for the App Store, in both languages. Run on the biggest iPhone and on an iPad.
+/// The pictures for the App Store, in both languages. Run on the phones middle and pad.
 final class D_StorePictures: PhoneTest {
     func test1_English() { take("en", keyWord: "completes") }
     func test2_Bulgarian() { take("bg", keyWord: "довършва") }
@@ -9,6 +9,19 @@ final class D_StorePictures: PhoneTest {
         start(language: language, more: ["-sample"])
         XCTAssertTrue(find("server.Web").waitForExistence(timeout: 8))
         picture("store-\(language)-5-list")
+        tap("list.settings")
+        XCTAssertTrue(find("settings.row").waitForExistence(timeout: 5))
+        picture("store-\(language)-7-settings")
+        tap("settings.done")
+        tap("list.add")
+        tap("form.address")
+        type("203.0.113.5")
+        tap("form.user")
+        type("root")
+        tap("form.name")
+        type(language == "bg" ? "Nov\n" : "New\n")
+        picture("store-\(language)-6-login")
+        tap("form.cancel")
         tap("list.practice")
         see("$")
         if terminal.exists, !app.keyboards.firstMatch.waitForExistence(timeout: 5) { terminal.tap() }

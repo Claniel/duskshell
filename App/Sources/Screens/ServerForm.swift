@@ -131,7 +131,7 @@ struct ServerForm: View {
             .navigationTitle(existing == nil ? T("New server") : T("Change server"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(T("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(T("Cancel")) { dismiss() }.accessibilityIdentifier("form.cancel") }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(T("Save")) { save(connects: false) }
                         .disabled(!isComplete)
