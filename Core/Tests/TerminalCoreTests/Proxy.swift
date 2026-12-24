@@ -11,6 +11,8 @@ final class Proxy: Sendable {
         var isSilent = false
         /// How long everything takes, in each direction.
         var delay = TimeAmount.zero
+        /// Written over the length of the next packet from the server.
+        var falseLength: UInt32?
         /// Changes one byte in every piece from the server, once so many bytes have passed.
         var damageAfter: Int?
     }
@@ -67,6 +69,10 @@ final class Proxy: Sendable {
             var buffer = unwrapInboundIn(data)
             let now = behaviour.withLockedValue { $0 }
             guard !now.isSilent else { return }
+            if fromServer, let length = now.falseLength, buffer.readableBytes >= 4 {
+                behaviour.withLockedValue { $0.falseLength = nil }
+                buffer.setInteger(length, at: buffer.readerIndex)
+            }
             let total = passed.withLockedValue { $0 += buffer.readableBytes; return $0 }
             if fromServer, let after = now.damageAfter, total > after, buffer.readableBytes > 0 {
                 let index = buffer.readerIndex + Int.random(in: 0..<buffer.readableBytes)

@@ -438,6 +438,18 @@ extension [UInt8] {
         await proxy.stop()
     }
 
+    /// The length of a packet was damaged. What follows is only noise, and must not pass for a sign of life.
+    @Test(arguments: [UInt32(33_000), 900_000, 0, .max]) func aFalseLength(_ length: UInt32) async throws {
+        let proxy = try await Proxy(host: new)
+        let session = Session("127.0.0.1", proxy.port, keepAlive: KeepAlive(interval: .milliseconds(300), unanswered: 2))
+        #expect(await session.open())
+        await session.run("true")
+        try await Task.sleep(for: .milliseconds(200))
+        proxy.change { $0.falseLength = length }
+        #expect(await session.recorder.closed(4) == .lost)
+        await proxy.stop()
+    }
+
     @Test func aBrokenConnection() async throws {
         let proxy = try await Proxy(host: new)
         let session = Session("127.0.0.1", proxy.port)
@@ -750,7 +762,9 @@ extension [UInt8] {
         let proxy = try await Proxy(host: RealServers.new)
         for after in [0, 5, 40, 200, 800, 1200, 1500, 1700, 1900, 2100, 2300, 2600, 3000, 3500] {
             proxy.change { $0.damageAfter = after }
-            let session = Session("127.0.0.1", proxy.port, loginTimeout: .seconds(2))
+            let session = Session(
+                "127.0.0.1", proxy.port, keepAlive: KeepAlive(interval: .milliseconds(400), unanswered: 2),
+                loginTimeout: .seconds(2))
             await session.open()
             await session.connection.type("seq 1 5000\r")
             #expect(await session.recorder.closed(8) != nil, "\(after)")

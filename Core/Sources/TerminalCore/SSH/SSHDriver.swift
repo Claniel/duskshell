@@ -50,6 +50,7 @@ final class SSHDriver {
     private var loginClock: Scheduled<Void>?
     private var keepAliveClock: Scheduled<Void>?
     private var lastHeard = NIODeadline.distantPast
+    private var lastMessage = NIODeadline.distantPast
     private var silentChecks = 0
     /// A question is on the screen. People may take their time.
     private var waitsForPerson = false
@@ -241,7 +242,7 @@ final class SSHDriver {
             transportProtectionSchemes: TappedCipher.all)
         // The server may be ahead of us by 64 of these. With the usual size that would be 8 MB of output
         // that still arrives after Ctrl+C; so it is 2 MB, as in OpenSSH.
-        configuration.maximumPacketSize = 32 * 1024
+        configuration.maximumPacketSize = Wire.largestMessage
         let ssh = NIOSSHHandler(
             role: .client(configuration), allocator: channel.allocator, inboundChildChannelInitializer: nil)
         try channel.pipeline.syncOperations.addHandlers(wire, ssh, Tail(self))
@@ -502,7 +503,7 @@ final class SSHDriver {
         let asked = NIODeadline.now()
         keepAliveClock = loop.assumeIsolated().scheduleTask(in: TimeAmount(keepAlive.interval)) { [weak self] in
             guard let self, self.phase == .open else { return }
-            self.silentChecks = self.lastHeard >= asked ? 0 : self.silentChecks + 1
+            self.silentChecks = self.lastMessage >= asked ? 0 : self.silentChecks + 1
             guard self.silentChecks <= keepAlive.unanswered else { return self.finish(.lost) }
             self.wire?.sendKeepAlive()
             self.watchForSilence()
@@ -515,6 +516,8 @@ extension SSHDriver: WireObserver {
         lastHeard = .now()
         watchLogin()
     }
+
+    func wireReceivedMessage() { lastMessage = .now() }
 
     func wire(failedLogin failure: LoginFailure) { lastFailure = failure }
 

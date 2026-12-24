@@ -16,7 +16,10 @@ struct LoginFailure: Equatable {
 }
 
 protocol WireObserver: AnyObject {
+    /// Bytes, whatever they are.
     func wireReceivedSomething()
+    /// A message that was decrypted and is genuine. Only this proves that the connection still works.
+    func wireReceivedMessage()
     func wire(failedLogin: LoginFailure)
     func wire(asks: LoginQuestions)
     /// A message 60 that does not belong to "keyboard-interactive": the password has to be changed.
@@ -52,7 +55,10 @@ final class Wire: ChannelDuplexHandler {
     @TaskLocal static var current: NIOLoopBound<Wire>?
 
     static let tagLength = 16
-    static let longestPacket = 1 << 20
+    /// The library would refuse more than this, so it makes no sense to wait for it. See `SSHDriver.prepare`.
+    static let largestMessage = 32 * 1024
+    private static let longestPacket = largestMessage + 1024
+    private static let longestPlainPacket = 256 * 1024
 
     weak var observer: (any WireObserver)?
     private var context: ChannelHandlerContext?
@@ -140,7 +146,7 @@ final class Wire: ChannelDuplexHandler {
             }
             return line
         case .plain:
-            guard let packet = cutPacket(tail: 0) else { return nil }
+            guard let packet = cutPacket(longest: Self.longestPlainPacket, tail: 0) else { return nil }
             // length (4), length of the padding (1), number of the message (1)
             switch packet.getInteger(at: packet.readerIndex + 5, as: UInt8.self) {
             case SSHMessageNumber.newKeys: stage = .encrypted
@@ -152,16 +158,16 @@ final class Wire: ChannelDuplexHandler {
             }
             return packet
         case .encrypted:
-            return cutPacket(tail: Self.tagLength)
+            return cutPacket(longest: Self.longestPacket, tail: Self.tagLength)
         case .unframed:
             return takeAll()
         }
     }
 
     /// In "aes-gcm@openssh.com" the length of a packet is not encrypted, so it can be read here.
-    private func cutPacket(tail: Int) -> ByteBuffer? {
+    private func cutPacket(longest: Int, tail: Int) -> ByteBuffer? {
         guard let length = buffer.getInteger(at: buffer.readerIndex, as: UInt32.self) else { return nil }
-        guard length <= Self.longestPacket, length >= 2 else {
+        guard length <= longest, length >= 2 else {
             stage = .unframed
             return takeAll()
         }
@@ -180,6 +186,7 @@ final class Wire: ChannelDuplexHandler {
 
     /// A message from the server. Returns what the library gets to see.
     func received(_ message: ByteBuffer) -> ByteBuffer {
+        observer?.wireReceivedMessage()
         switch message.getInteger(at: message.readerIndex, as: UInt8.self) {
         case SSHMessageNumber.disconnect:
             noteGoodbye(message)
