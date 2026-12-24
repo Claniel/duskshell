@@ -67,6 +67,8 @@
 Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ipa`). `only`: single tests. `phones`: small middle big pad, old (iOS 18), oldest (iOS 17); each one is a job of its own, `big+pad` is one job for both (better when GitHub has few Macs free). A phone with all tests takes 15 to 25 minutes. If GitHub has no Mac for a quarter of an hour, it gives the job up, then start it again. A real `sshd` with tmux runs next to the simulator, only for the tests. The pictures are in the artifact with the name of the phone, look at every one of them.
 
 ### Later (0.2)
+- **First:** on iOS 17.5 the app ended by itself once, in `B_ServerTests/test1_LoginAndWork`, when the list led back to an open server. The same test and three others that go this way passed afterwards. There was no report of the crash then, now `Tools/ci/test.sh` keeps it. A test that goes back and forth twenty times would show it.
+- On iOS 17 a key that was just made has no check mark in the list of keys. It is chosen all the same.
 - RSA and ECDSA keys, and servers without AES-GCM. Both need work in `Core` below the library.
 - Marking in tmux and in programs that fill the screen reaches only as far as the visible page.
 - On the iPad the letters could begin bigger.
