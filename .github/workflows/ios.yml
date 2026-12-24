@@ -12,7 +12,7 @@ on:
         type: string
         default: ""
       phones:
-        description: "small middle big pad, old (iOS 18), oldest (iOS 17). big+pad: one after the other on one Mac"
+        description: "small middle big pad, old (iOS 18), oldest (iOS 17). big+pad: both on one Mac. big@15: on macOS 15"
         type: string
         default: "small big"
 

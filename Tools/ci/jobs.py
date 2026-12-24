@@ -1,12 +1,15 @@
-"""Turns the inputs of the workflow into jobs: one for each phone, or for several that are joined with a plus."""
+"""Turns the inputs of the workflow into jobs: one for each phone, or for several that are joined with a plus.
+`big@15` asks for a Mac with macOS 15, which has other simulators (iOS 18 and 26.2) and is sometimes free earlier."""
 import json
 import os
 
-RUNNER = {"small": "macos-26", "middle": "macos-26", "big": "macos-26", "pad": "macos-26", "old": "macos-15", "oldest": "macos-15"}
 what = os.environ["WHAT"].split()
 jobs = []
 if "test" in what:
-    jobs += [{"what": "test", "phone": phone, "runner": RUNNER[phone.split("+")[0]]} for phone in os.environ["PHONES"].split()]
+    for entry in os.environ["PHONES"].split():
+        phones, _, system = entry.partition("@")
+        system = system or ("15" if phones.startswith("old") else "26")
+        jobs.append({"what": "test", "phone": phones, "runner": f"macos-{system}"})
 if "ipa" in what:
     jobs.append({"what": "ipa", "runner": "macos-26"})
 if not jobs:
