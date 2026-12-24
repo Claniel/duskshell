@@ -36,6 +36,8 @@ P
   xcrun simctl shutdown "$id" || true
 done
 rm -rf out/*.xcresult
+# If the app has crashed, its report says where.
+cp ~/Library/Logs/DiagnosticReports/Dusk* out/ 2>/dev/null
 sudo cp /tmp/sshd.log out/sshd.log 2>/dev/null; sudo chown "$(whoami)" out/sshd.log 2>/dev/null
 # The password is only good for this run, still it does not belong into a log.
 sed -i '' "s/${TEST_RUNNER_DUSK_PASSWORD:-nothing}/(password)/g" out/*.log
