@@ -38,6 +38,7 @@ class PhoneTest: XCTestCase {
         let numbers = told.count > 1 ? told[1].split(separator: " ").compactMap { Double($0) } : []
         return numbers.count == 2 ? CGSize(width: numbers[0], height: numbers[1]) : CGSize(width: 7, height: 16)
     }
+    var layoutNotes: String { told.count > 2 ? told[2] : "" }
     /// The rows with something in them.
     var rows: [String] { screen.split(separator: "\n").map(String.init).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
 

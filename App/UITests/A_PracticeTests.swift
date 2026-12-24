@@ -14,8 +14,10 @@ final class A_PracticeTests: PhoneTest {
     private func keysAreFree(file: StaticString = #filePath, line: UInt = #line) {
         let row = find("key.esc").frame
         let keyboard = app.keyboards.firstMatch.frame
-        print("rows: the key row ends at \(row.maxY), the keyboard begins at \(keyboard.minY)")
-        XCTAssertLessThanOrEqual(row.maxY, keyboard.minY + 1, "the keyboard covers the keys", file: file, line: line)
+        print("rows: the key row ends at \(row.maxY), the keyboard begins at \(keyboard.minY) \(layoutNotes)")
+        // On the iPad the frame of the keyboard begins below its rim, which is 17 points high. The key itself ends 6 points before its frame.
+        let limit = environment["DUSK_SIZE"] == "pad" ? keyboard.minY - 11 : keyboard.minY + 6
+        XCTAssertLessThanOrEqual(row.maxY, limit, "the keyboard covers the keys", file: file, line: line)
     }
 
     func test1_DoubleTapAndKeys() {
@@ -204,6 +206,8 @@ final class A_PracticeTests: PhoneTest {
         usleep(1_200_000)
         picture("12-lying-typing")
         keysAreFree()
+        type("echo lying\n")
+        see("lying")
         tap("keys.panel")
         picture("13-lying-panel")
         tap("keys.hide")
