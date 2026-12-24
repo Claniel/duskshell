@@ -33,12 +33,23 @@
 
 ## App
 
-**How it is put together**
+### How it is put together
 - `project.yml` makes the project (XcodeGen). `App/Logic` is a package without a screen: colours, key row, marking, wheel, pasting, with tests. `App/Sources` is the app. `App/UITests` press like a finger.
 - `Session` is one open server: terminal, connection, connecting again. `SessionManager` holds all of them and the background. `TerminalController` lays out terminal, horizon and ground.
-- Every text goes through `T("…")`. `Tools/check_texts.py` finds what is missing in a language.
-- `DuskTerminalView` keeps the taps of SwiftTerm out (`addGestureRecognizer`) and decides itself. While something is marked, `Session` takes no output, so nothing moves under the finger. The server waits meanwhile.
+- The name of the app stands in `project.yml` (`APP_NAME`) and nowhere else in the app.
+- Every text goes through `T("…")`. `Tools/check_texts.py` finds what is missing in a language. One English text can only have one translation, so two meanings need two texts.
+- `DuskTerminalView` keeps the taps of SwiftTerm out (`addGestureRecognizer`) and decides itself. Only its scrolling through the history is used.
+- While something is marked, `Session` takes no output, so nothing moves under the finger, also in programs that draw all the time. The server waits meanwhile. Every key, every tap and every copy ends it.
+- The terminal always has the focus. While one reads, its `inputView` is an empty view: no keyboard on the screen, but one with Bluetooth goes on working.
+- The handles of the marked text are long presses of length zero, not swipes. A swipe only begins after ten points, and the end would lag behind the finger.
+- One turn of the wheel for 2.5 rows of finger movement. tmux scrolls five rows for a turn, the first one only opens its history, so the text follows the finger closely.
+- `-ui-test`, `-empty` and `-sample` only exist in test builds.
 
-**Runs on the Mac of GitHub**
-Started by hand: Actions, iPhone. `what`: build, test or ipa. `only`: single tests. `phones`: small, big, pad.
-The first real build is kept (cache), so later ones only build the app.
+### SwiftTerm 1.99.6, what to know
+- F12 of a Bluetooth keyboard sends nothing, and Ctrl with a Cyrillic keyboard neither. `HardwareKeys` does both.
+- `scrolled` is not called when a finger scrolls, `contentOffset` is watched instead.
+- It draws small blue handles of its own, switched off with a clear colour.
+- The end of a marking is exclusive, except in the last column.
+
+### Tests on a simulator
+Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ipa`). `only`: single tests. `phones`: small middle big pad. A build takes about one minute, a phone with all tests about nine. A real `sshd` with tmux runs next to the simulator, only for the tests. The pictures are in the artifact `result`, look at every one of them.

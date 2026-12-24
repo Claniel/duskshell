@@ -67,8 +67,8 @@ final class ServerStore {
         /// For the pictures of the App Store. The addresses are the ones that are reserved for examples.
         private static let sample = [
             SavedServer(server: Server(name: "Web", host: "203.0.113.5", username: "root", keepWorkRunning: true)),
-            SavedServer(server: Server(name: "Minecraft", host: "198.51.100.24", port: 2222, username: "steve")),
-            SavedServer(server: Server(name: "Raspberry Pi", host: "raspberry.example.org", username: "pi")),
+            SavedServer(server: Server(name: "Games", host: "198.51.100.24", port: 2222, username: "ina")),
+            SavedServer(server: Server(name: "Home", host: "home.example.org", username: "ina")),
         ]
     #endif
 

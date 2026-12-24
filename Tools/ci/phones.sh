@@ -1,5 +1,5 @@
 #!/bin/bash
-# Starts the smallest and the biggest iPhone that the image offers. Writes their numbers to /tmp/phone.<size>.
+# Starts simulators: small (iPhone SE), middle (17 Pro), big (17 Pro Max), pad (iPad Pro 13). Writes their numbers to /tmp/phone.<size>.
 set -euo pipefail
 runtime=$(xcrun simctl list runtimes -j | python3 -c '
 import json, sys
@@ -9,6 +9,7 @@ defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 for size in "$@"; do
   case $size in
     small) name="iPhone SE (3rd generation)" ;;
+    middle) name="iPhone 17 Pro" ;;
     big) name="iPhone 17 Pro Max" ;;
     pad) name="iPad Pro 13-inch (M5)" ;;
   esac

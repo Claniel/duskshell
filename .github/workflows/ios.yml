@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "build, test, ipa"
+        description: "build, test, ipa, or several: test ipa"
         type: string
         default: test
       only:
@@ -12,7 +12,7 @@ on:
         type: string
         default: ""
       phones:
-        description: "small big"
+        description: "small middle big pad"
         type: string
         default: "small big"
 
@@ -30,6 +30,8 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
+      PHONES: ${{ inputs.phones }}
+      ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v5
 
@@ -51,7 +53,7 @@ jobs:
           restore-keys: build-1-${{ inputs.what == 'ipa' && 'ipa' || 'sim' }}-
 
       - name: Build
-        if: "!contains(inputs.what, 'ipa')"
+        if: inputs.what != 'ipa'
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Dusk.xcodeproj -scheme Dusk \
@@ -71,7 +73,7 @@ jobs:
 
       - name: Start the phones
         if: contains(inputs.what, 'test')
-        run: Tools/ci/phones.sh ${{ inputs.phones }}
+        run: Tools/ci/phones.sh $PHONES
 
       - name: Server for the tests
         if: contains(inputs.what, 'test')
@@ -79,10 +81,10 @@ jobs:
 
       - name: Test
         if: contains(inputs.what, 'test')
-        run: Tools/ci/test.sh "${{ inputs.phones }}" "${{ inputs.only }}"
+        run: Tools/ci/test.sh "$PHONES" "$ONLY"
 
       - name: App without a signature
-        if: contains(inputs.what, 'ipa')
+        if: ${{ !cancelled() && contains(inputs.what, 'ipa') }}
         run: Tools/ci/ipa.sh
 
       - uses: actions/upload-artifact@v5

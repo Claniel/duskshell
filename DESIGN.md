@@ -34,6 +34,7 @@ Everything around this detail stays quiet: no shadows, no cards, no second gradi
 | Pressed | `#5B4965` | a key under the finger, the unlit line |
 | Moon | `#EFE8DD` | text |
 | Mist | `#AAB4CD` | quieter text on the sky |
+| Hint | `#8E9BB9` | examples in empty fields |
 | Heather | `#C3B2C6` | quieter text on the ground |
 | Glow | `#FFB48C` | the light: cursor, what can be tapped, what is switched on |
 | Rose | `#EE8E9E` | outer part of the light |

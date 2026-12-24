@@ -49,6 +49,8 @@ final class DuskTerminalView: TerminalView {
         var options = TerminalOptions.default
         options.scrollback = 10_000
         options.enableSixelReported = false
+        // A server may send pictures, but never name a file of this phone that should be shown.
+        options.kittyGraphics.localMediaPolicy = []
         super.init(
             frame: CGRect(x: 0, y: 0, width: 320, height: 400), font: Mono.font(Mono.regular, settings.letterSize), options: options)
 
@@ -80,6 +82,7 @@ final class DuskTerminalView: TerminalView {
             addSubview(handle)
         }
         addInteraction(menu)
+        setLetters(settings.letterSize)
         apply(settings)
     }
 
@@ -104,8 +107,6 @@ final class DuskTerminalView: TerminalView {
         setFonts(
             normal: Mono.font(Mono.regular, size), bold: Mono.font(Mono.bold, size), italic: Mono.font(Mono.italic, size),
             boldItalic: Mono.font(Mono.boldItalic, size))
-        // Symbols that JetBrains Mono lacks, but that programs like to draw.
-        fallbackFonts = ["Menlo-Regular", "AppleSymbols", "ZapfDingbatsITC"].compactMap { UIFont(name: $0, size: size) }
         wheel.step = max(Double(cell.height), 1) * AppSettings.shared.pace.rows
     }
 

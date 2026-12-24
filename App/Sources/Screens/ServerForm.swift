@@ -169,7 +169,7 @@ struct ServerForm: View {
         .listRowBackground(Color.lift)
     }
 
-    private func prompt(_ text: String) -> Text { Text(verbatim: text).foregroundStyle(Color.mist.opacity(0.6)) }
+    private func prompt(_ text: String) -> Text { Text(verbatim: text).foregroundStyle(Color.hint) }
 
     private func note(_ text: String) -> some View { Text(text).font(.footnote).foregroundStyle(Color.mist) }
 
