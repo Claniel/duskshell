@@ -10,13 +10,23 @@ final class A_PracticeTests: PhoneTest {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6), "the keyboard is not there")
     }
 
+    /// The keyboard of the phone must not cover the key row.
+    private func keysAreFree(file: StaticString = #filePath, line: UInt = #line) {
+        let row = find("key.esc").frame
+        let keyboard = app.keyboards.firstMatch.frame
+        print("rows: the key row ends at \(row.maxY), the keyboard begins at \(keyboard.minY)")
+        XCTAssertLessThanOrEqual(row.maxY, keyboard.minY + 1, "the keyboard covers the keys", file: file, line: line)
+    }
+
     func test1_DoubleTapAndKeys() {
         start()
         picture("01-first-start")
         tap("list.practice")
         XCTAssertTrue(terminal.waitForExistence(timeout: 8))
         see("$")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
         picture("02-terminal-typing")
+        keysAreFree()
 
         // Two taps are the Tab key.
         type("cat a")
@@ -193,6 +203,7 @@ final class A_PracticeTests: PhoneTest {
         XCUIDevice.shared.orientation = .landscapeLeft
         usleep(1_200_000)
         picture("12-lying-typing")
+        keysAreFree()
         tap("keys.panel")
         picture("13-lying-panel")
         tap("keys.hide")

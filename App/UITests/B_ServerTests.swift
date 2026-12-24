@@ -15,7 +15,12 @@ final class B_ServerTests: PhoneTest {
         typePassword(password)
         find("form.name").tap()
         type(name + "\n")
-        if keep { find("form.keep").switches.firstMatch.tap() }
+        guard keep else { return }
+        // It can lie behind the button that stays at the bottom.
+        let keepsRunning = find("form.keep").switches.firstMatch
+        for _ in 0..<3 where keepsRunning.frame.maxY > find("form.connect").frame.minY { app.swipeUp() }
+        keepsRunning.tap()
+        XCTAssertEqual(keepsRunning.value as? String, "1")
     }
 
     /// Return leads from the name to the password.

@@ -18,8 +18,8 @@ struct TerminalScreen: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             TerminalArea(session: session, mode: $mode)
-                .ignoresSafeArea(.container, edges: [.bottom, .horizontal])
-                .ignoresSafeArea(.keyboard)
+                // Down to the very edge, also behind the keyboard. It finds the upper edge of the keyboard itself.
+                .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
         .background(Color.sky.ignoresSafeArea())
         .statusBarHidden(mode == .reading)
