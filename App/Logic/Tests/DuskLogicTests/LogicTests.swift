@@ -153,6 +153,15 @@ import Testing
     }
 }
 
+@Suite struct Names {
+    @Test func everyEntryHasItsOwnSession() {
+        #expect(SessionNames.free("phone", taken: []) == "phone")
+        #expect(SessionNames.free("phone", taken: ["phone"]) == "phone-2")
+        #expect(SessionNames.free("phone", taken: ["phone", "phone-2"]) == "phone-3")
+        #expect(SessionNames.free("phone-2", taken: ["phone"]) == "phone-2")
+    }
+}
+
 @Suite struct Paste {
     @Test func asksOnlyWhenSomethingWouldRun() {
         #expect(!Pasting.mustAsk("ls -la", bracketed: false))

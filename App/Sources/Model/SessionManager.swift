@@ -84,6 +84,8 @@ final class SessionManager {
     private func fallAsleep() {
         Task {
             for session in sessions { await session.fallAsleep() }
+            // `close()` only hands the goodbye over. It needs a moment to get out of the phone.
+            try? await Task.sleep(for: .milliseconds(400))
             endGoodbye()
         }
     }

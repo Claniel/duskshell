@@ -1,3 +1,4 @@
+import DuskLogic
 import Foundation
 import Observation
 import TerminalCore
@@ -78,6 +79,12 @@ final class ServerStore {
 
     /// `password` is nil when it has not been changed.
     func save(_ server: SavedServer, password: String?) throws {
+        var server = server
+        let sameLogin = servers.filter {
+            $0.id != server.id && $0.server.host.lowercased() == server.server.host.lowercased()
+                && $0.server.port == server.server.port && $0.server.username == server.server.username
+        }
+        server.server.sessionName = SessionNames.free(server.server.sessionName, taken: Set(sameLogin.map(\.server.sessionName)))
         if server.login == .password {
             if let password { try Keychain.save(password, .password, for: server.id) }
         } else {

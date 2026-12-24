@@ -26,7 +26,9 @@ extension SSHKeyError {
         case .publicKeyGiven: T("This is the public half. The other file is needed, the one without “%@”.", ".pub")
         case .passphraseNeeded: T("The key is protected. Type its passphrase.")
         case .wrongPassphrase: T("The passphrase is wrong.")
-        case .unsupportedKind(let kind): T("Keys of the kind %@ do not work here, only Ed25519.", kind)
+        case .unsupportedKind("PuTTY"): T("This is a key for PuTTY. Open it in PuTTYgen, choose “%@”, and paste that file.", "Export OpenSSH key")
+        case .unsupportedKind(let kind):
+            T("The app cannot log in with this kind of key (%@), only with Ed25519. Go back, choose “Make a new key”, and add its public line on the server.", kind)
         case .damaged: T("A part of the key is missing. Copy it again, with the first and the last line.")
         }
     }

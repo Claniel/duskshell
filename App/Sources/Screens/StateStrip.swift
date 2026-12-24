@@ -16,7 +16,7 @@ extension CloseReason {
         case .notSSH:
             (T("Something else than SSH answers here"), T("Check the port."))
         case .unsupported:
-            (T("The server only offers old encryption"), T("OpenSSH on the server has to be updated, or needs an Ed25519 key."))
+            (T("The server only offers old encryption"), T("Update OpenSSH on the server, every version since 2014 is fine. If it only lacks a newer key of its own, run “%@” there and start SSH again. Some small routers cannot do it.", "sudo ssh-keygen -A"))
         case .hostKeyChanged:
             (T("Stopped: this is not the same server as before"), T("Nothing was sent. Ask whoever takes care of the server before you go on."))
         case .hostKeyNotTrusted:

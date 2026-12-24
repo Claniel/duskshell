@@ -196,7 +196,7 @@ final class B_ServerTests: PhoneTest {
         wait("nothing was pasted") { rows.contains("o-n-e") && rows.contains("t-w-o") }
 
         type("clear; cat signs.txt\n")
-        see("shift+tab")
+        see("last row")
         picture("31-signs")
 
         // A second server, and a swipe on the name leads back to the first.
@@ -205,7 +205,7 @@ final class B_ServerTests: PhoneTest {
         see("practice", within: 8)
         picture("36-two-servers")
         find("title.name").swipeRight()
-        see("shift+tab")
+        see("last row")
         find("title.name").tap()
         picture("32-open-servers")
         app.buttons["Practice"].firstMatch.tap()
@@ -240,6 +240,28 @@ final class B_ServerTests: PhoneTest {
         tap("form.connect")
         tap("hostkey.trust", wait: 10)
         see("dusk:~$", within: 12)
+    }
+
+    /// The same login saved twice: each entry has its own work.
+    func test8_TwoEntriesForOneLogin() {
+        start()
+        addServer(name: "One", password: password, keep: true)
+        tap("form.connect")
+        tap("hostkey.trust", wait: 10)
+        see("$", within: 12)
+        type("clear; echo work-of-one\n")
+        see("work-of-one")
+        tap("title.back")
+        addServer(name: "Two", password: password, keep: true)
+        tap("form.connect")
+        see("$", within: 12)
+        XCTAssertFalse(screen.contains("work-of-one"), "both are in the same session")
+        type("clear; tmux ls -F '#S'\n")
+        see("phone-2")
+        tap("title.back")
+        app.staticTexts["One"].firstMatch.tap()
+        see("work-of-one")
+        XCTAssertFalse(find("state").exists && find("state").isHittable, "the first one was thrown out")
     }
 
     /// The face opens the app, a wrong one does not.

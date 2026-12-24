@@ -20,7 +20,7 @@ sudo tee $home/signs.txt > /dev/null <<'S'
 ╭──────────────────────────────────╮
 │ ❯ Напиши нещо                    │
 ╰──────────────────────────────────╯
-  ⏵⏵ next ❯ ↵ ⇧⇥
+  ⏵⏵ last row ↵ ⇧⇥
 🌇 👍🏽 日本語 é ★ ⚠ ↯ ⠋⠙⠹ █▓▒░ ▁▂▃▄▅▆▇
 S
 sudo touch $home/a-very-long-file-name-that-nobody-wants-to-type.txt $home/.hushlogin

@@ -232,6 +232,7 @@ final class Session: Identifiable {
     func fallAsleep() async {
         guard !isPractice, isLive else { return }
         retry?.cancel()
+        proof?.answer(nil)
         let old = connection
         connection = nil
         reader?.cancel()

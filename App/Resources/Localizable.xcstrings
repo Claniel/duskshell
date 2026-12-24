@@ -1293,23 +1293,6 @@
         }
       }
     },
-    "Keys of the kind %@ do not work here, only Ed25519.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keys of the kind %@ do not work here, only Ed25519."
-          }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ключове от вида %@ не работят тук, само Ed25519."
-          }
-        }
-      }
-    },
     "Letters": {
       "extractionState": "manual",
       "localizations": {
@@ -1816,23 +1799,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отвори линка"
-          }
-        }
-      }
-    },
-    "OpenSSH on the server has to be updated, or needs an Ed25519 key.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenSSH on the server has to be updated, or needs an Ed25519 key."
-          }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenSSH на сървъра трябва да се обнови или да получи ключ Ed25519."
           }
         }
       }
@@ -2636,6 +2602,23 @@
         }
       }
     },
+    "The app cannot log in with this kind of key (%@), only with Ed25519. Go back, choose “Make a new key”, and add its public line on the server.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app cannot log in with this kind of key (%@), only with Ed25519. Go back, choose “Make a new key”, and add its public line on the server."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложението не може да влиза с такъв ключ (%@), само с Ed25519. Върни се, избери „Направи нов ключ“ и добави публичния му ред на сървъра."
+          }
+        }
+      }
+    },
     "The clipboard is only read when you choose Paste.": {
       "extractionState": "manual",
       "localizations": {
@@ -3061,6 +3044,23 @@
         }
       }
     },
+    "This is a key for PuTTY. Open it in PuTTYgen, choose “%@”, and paste that file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a key for PuTTY. Open it in PuTTYgen, choose “%@”, and paste that file."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Това е ключ за PuTTY. Отвори го в PuTTYgen, избери „%@“ и постави новия файл."
+          }
+        }
+      }
+    },
     "This is not a key. It has to begin with “%@”.": {
       "extractionState": "manual",
       "localizations": {
@@ -3295,6 +3295,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Досега"
+          }
+        }
+      }
+    },
+    "Update OpenSSH on the server, every version since 2014 is fine. If it only lacks a newer key of its own, run “%@” there and start SSH again. Some small routers cannot do it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update OpenSSH on the server, every version since 2014 is fine. If it only lacks a newer key of its own, run “%@” there and start SSH again. Some small routers cannot do it."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обнови OpenSSH на сървъра, става всяка версия от 2014 г. насам. Ако му липсва само по-нов собствен ключ, изпълни там „%@“ и пусни SSH наново. Някои малки рутери не го могат."
           }
         }
       }
