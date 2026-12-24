@@ -1,4 +1,4 @@
-# Started by hand only. Minutes on a Mac are scarce, see NOTES.md.
+# Started by hand: Actions, iPhone, Run workflow. See NOTES.md.
 name: iPhone
 on:
   workflow_dispatch:
@@ -8,11 +8,11 @@ on:
         type: string
         default: test
       only:
-        description: "Tests to run, separated by blanks (DuskUITests/A_PracticeTests/testTyping). Empty: all"
+        description: "Tests to run, separated by blanks (DuskUITests/A_PracticeTests/test1_DoubleTapAndKeys). Empty: all"
         type: string
         default: ""
       phones:
-        description: "small middle big pad"
+        description: "small middle big pad, old (iOS 18), oldest (iOS 17)"
         type: string
         default: "small big"
 
@@ -24,36 +24,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WHAT: ${{ inputs.what }}
+      PHONES: ${{ inputs.phones }}
+    outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Which phones
+        id: jobs
+        run: python3 Tools/ci/jobs.py >> "$GITHUB_OUTPUT"
+      - run: python3 Tools/check_texts.py
+      - run: swift test --package-path App/Logic
+
   iphone:
-    runs-on: macos-26
-    timeout-minutes: 16
+    needs: logic
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.logic.outputs.jobs) }}
+    name: ${{ matrix.phone || matrix.what }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
-      PHONES: ${{ inputs.phones }}
+      PHONE: ${{ matrix.phone }}
       ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v5
 
       - name: Tools
         run: |
+          newest=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          [ -n "$newest" ] && sudo xcode-select -s "$newest"
           xcodebuild -version
           curl -sLo /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  /tmp/xg.zip" | shasum -a 256 -c
           unzip -q /tmp/xg.zip -d /tmp/xg
           /tmp/xg/xcodegen/bin/xcodegen generate
-          python3 Tools/check_texts.py
 
       - name: Packages and what was built last time
         id: old
+        if: matrix.what != 'ipa'
         uses: actions/cache/restore@v5
         with:
           path: build
-          key: build-1-${{ inputs.what == 'ipa' && 'ipa' || 'sim' }}-${{ hashFiles('project.yml', 'Core/Package.swift') }}
-          restore-keys: build-1-${{ inputs.what == 'ipa' && 'ipa' || 'sim' }}-
+          key: build-2-${{ matrix.runner }}-${{ hashFiles('project.yml', 'Core/Package.swift') }}
+          restore-keys: build-2-${{ matrix.runner }}-
 
       - name: Build
-        if: inputs.what != 'ipa'
+        if: matrix.what != 'ipa'
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Dusk.xcodeproj -scheme Dusk \
@@ -65,32 +89,33 @@ jobs:
           tail -2 build.log
 
       - name: Keep the built packages
-        if: always() && steps.old.outputs.cache-hit != 'true' && inputs.what != 'ipa'
+        if: always() && matrix.what != 'ipa' && steps.old.outputs.cache-hit != 'true'
+        continue-on-error: true
         uses: actions/cache/save@v5
         with:
           path: build
           key: ${{ steps.old.outputs.cache-primary-key }}
 
-      - name: Start the phones
-        if: contains(inputs.what, 'test')
-        run: Tools/ci/phones.sh $PHONES
+      - name: Start the phone
+        if: matrix.what == 'test'
+        run: Tools/ci/phones.sh "$PHONE"
 
       - name: Server for the tests
-        if: contains(inputs.what, 'test')
+        if: matrix.what == 'test'
         run: Tools/ci/server.sh
 
       - name: Test
-        if: contains(inputs.what, 'test')
-        run: Tools/ci/test.sh "$PHONES" "$ONLY"
+        if: matrix.what == 'test'
+        run: Tools/ci/test.sh "$PHONE" "$ONLY"
 
       - name: App without a signature
-        if: ${{ !cancelled() && contains(inputs.what, 'ipa') }}
+        if: matrix.what == 'ipa'
         run: Tools/ci/ipa.sh
 
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: result
+          name: ${{ matrix.phone || matrix.what }}
           path: |
             build.log
             out/

@@ -52,4 +52,4 @@
 - The end of a marking is exclusive, except in the last column.
 
 ### Tests on a simulator
-Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ipa`). `only`: single tests. `phones`: small middle big pad. A build takes about one minute, a phone with all tests about nine. A real `sshd` with tmux runs next to the simulator, only for the tests. The pictures are in the artifact `result`, look at every one of them.
+Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ipa`). `only`: single tests. `phones`: small middle big pad, old (iOS 18), oldest (iOS 17); each one is a job of its own. A phone with all tests takes about ten minutes. A real `sshd` with tmux runs next to the simulator, only for the tests. The pictures are in the artifact with the name of the phone, look at every one of them.

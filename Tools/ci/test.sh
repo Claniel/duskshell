@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs the tests on each phone and collects the pictures.
+# test.sh <phone> <tests>: runs the tests and collects the pictures.
 set -uo pipefail
 mkdir -p out
 result=0
@@ -7,7 +7,7 @@ only=()
 for one in $2; do only+=("-only-testing:$one"); done
 run=$(ls build/Build/Products/*.xctestrun | head -1)
 for size in $1; do
-  for _ in $(seq 120); do [ -e "/tmp/phone.$size.ready" ] && break; sleep 1; done
+  for _ in $(seq 400); do [ -e "/tmp/phone.$size.ready" ] && break; sleep 1; done
   id=$(cat "/tmp/phone.$size")
   echo "== $size"
   export TEST_RUNNER_DUSK_PHONE=$id TEST_RUNNER_DUSK_SIZE=$size
@@ -36,4 +36,6 @@ P
 done
 rm -rf out/*.xcresult
 sudo cp /tmp/sshd.log out/sshd.log 2>/dev/null; sudo chown "$(whoami)" out/sshd.log 2>/dev/null
+# The password is only good for this run, still it does not belong into a log.
+sed -i '' "s/${TEST_RUNNER_DUSK_PASSWORD:-nothing}/(password)/g" out/*.log
 exit $result
