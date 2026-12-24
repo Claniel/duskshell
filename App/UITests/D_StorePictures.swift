@@ -18,9 +18,9 @@ final class D_StorePictures: PhoneTest {
         type("203.0.113.5")
         tap("form.user")
         type("root\n")
-        // Return on the empty password closes the keyboard, so that the name is free.
+        // Return leads to the password, and there it closes the keyboard, so that the name is free.
         usleep(800_000)
-        type("\n")
+        type("only-for-the-picture\n")
         usleep(800_000)
         tap("form.name")
         type("Backup\n")
