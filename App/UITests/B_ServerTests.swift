@@ -12,11 +12,18 @@ final class B_ServerTests: PhoneTest {
         type("2222")
         find("form.user").tap()
         type(user)
-        find("form.password").tap()
-        type(password)
+        typePassword(password)
         find("form.name").tap()
         type(name + "\n")
         if keep { find("form.keep").switches.firstMatch.tap() }
+    }
+
+    /// Return leads from the name to the password.
+    private func typePassword(_ password: String) {
+        type("\n")
+        let field = find("form.password")
+        wait("Return does not lead to the password") { field.value(forKey: "hasKeyboardFocus") as? Bool == true }
+        type(password)
     }
 
     func test1_LoginAndWork() {
@@ -171,8 +178,7 @@ final class B_ServerTests: PhoneTest {
         type("2999")
         find("form.user").tap()
         type("root")
-        find("form.password").tap()
-        type("x\n")
+        typePassword("x\n")
         tap("form.connect")
         XCTAssertTrue(app.staticTexts["The server is there, but refuses this port"].waitForExistence(timeout: 15))
         picture("28-refused")

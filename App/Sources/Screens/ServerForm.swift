@@ -56,7 +56,11 @@ struct ServerForm: View {
                                 // Something was pasted, or the line was typed to its end.
                                 if new.count > old.count + 2 || new.hasSuffix(" ") { readLine() }
                             }
-                            .onSubmit { readLine() }
+                            .submitLabel(.next)
+                            .onSubmit {
+                                readLine()
+                                if focus == .address || focus == nil { focus = .username }
+                            }
                     }
                     row(T("Port")) {
                         TextField("", text: $port, prompt: prompt("22"))
@@ -70,6 +74,9 @@ struct ServerForm: View {
                             .keyboardType(.asciiCapable)
                             .focused($focus, equals: .username)
                             .accessibilityIdentifier("form.user")
+                            .submitLabel(.next)
+                            // On a small phone the password lies behind the keyboard, so Return leads there.
+                            .onSubmit { focus = usesKey ? nil : .password }
                     }
                 } footer: {
                     note(filledIn
@@ -187,6 +194,7 @@ struct ServerForm: View {
                 .textContentType(.password)
                 .keyboardType(.asciiCapable)
                 .focused($focus, equals: .password)
+                .submitLabel(.done)
                 .accessibilityIdentifier("form.password")
                 Button { showsPassword.toggle() } label: {
                     Image(systemName: showsPassword ? "eye.slash" : "eye").frame(width: 30, height: 30)
