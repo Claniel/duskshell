@@ -47,5 +47,9 @@ python3 Tools/ci/control.py > /tmp/control.log 2>&1 &
   echo "TEST_RUNNER_DUSK_PASSWORD=$password"
   echo "TEST_RUNNER_DUSK_USER=dusktest"
 } >> "$GITHUB_ENV"
-sleep 1
-nc -z 127.0.0.1 2222 && nc -z 127.0.0.1 2300 && echo "server is up"
+for _ in $(seq 60); do
+  nc -z 127.0.0.1 2222 && nc -z 127.0.0.1 2300 && echo "server is up" && exit 0
+  sleep 1
+done
+cat /tmp/control.log
+exit 1
