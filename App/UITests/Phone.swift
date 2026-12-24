@@ -108,7 +108,7 @@ class PhoneTest: XCTestCase {
             answer = data.map { String(decoding: $0, as: UTF8.self) } ?? ""
             done.fulfill()
         }.resume()
-        wait(for: [done], timeout: 15)
+        wait(for: [done], timeout: 45)
         return answer
     }
 

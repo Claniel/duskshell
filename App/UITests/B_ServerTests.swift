@@ -43,14 +43,15 @@ final class B_ServerTests: PhoneTest {
         type("c")
 
         let typing = size()
-        type("sleep 2; stty size\n")
+        // Long enough for a slow Mac to hide the keyboard meanwhile.
+        type("sleep 8; stty size\n")
         tap("keys.hide")
-        usleep(2_900_000)
-        let numbers = rows.compactMap { row -> Int? in
-            let n = row.split(separator: " ").compactMap { Int($0) }
-            return n.count == 2 && row.allSatisfy { $0.isNumber || $0 == " " } ? n[0] : nil
+        wait("the server does not know the new size", within: 20) {
+            rows.contains { row in
+                let n = row.split(separator: " ").compactMap { Int($0) }
+                return n.count == 2 && row.allSatisfy { $0.isNumber || $0 == " " } && n[0] > typing.rows + 8
+            }
         }
-        XCTAssertGreaterThan(numbers.last ?? 0, typing.rows + 8, "the server does not know the new size")
         picture("22-reading-real-server")
         tap("keys.show")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))

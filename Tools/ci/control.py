@@ -6,7 +6,13 @@ import urllib.parse
 
 
 def run(*command):
-    return subprocess.run(command, capture_output=True, text=True).stdout
+    # On a busy Mac the simulator sometimes does not answer. Asking again helps.
+    for _ in range(4):
+        try:
+            return subprocess.run(command, capture_output=True, text=True, timeout=10).stdout
+        except subprocess.TimeoutExpired:
+            pass
+    return ""
 
 
 class Control(http.server.BaseHTTPRequestHandler):
