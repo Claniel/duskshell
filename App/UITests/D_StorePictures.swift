@@ -19,7 +19,7 @@ final class D_StorePictures: PhoneTest {
         tap("form.user")
         type("root")
         tap("form.name")
-        type(language == "bg" ? "Nov\n" : "New\n")
+        type("Backup\n")
         picture("store-\(language)-6-login")
         tap("form.cancel")
         tap("list.practice")
