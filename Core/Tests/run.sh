@@ -29,6 +29,16 @@ finish() {
 }
 trap finish EXIT
 
-docker run --rm --cpus 3 --memory 6g --network $net -e SSH_NEW=ssh-new -e SSH_OLD=ssh-old \
+swift_test() {
+  docker run --rm --cpus 3 --memory 6g "$@"
+}
+swift_test --network $net -e SSH_NEW=ssh-new -e SSH_OLD=ssh-old \
   -v "$here:/package" -v "$cache/build:/build" -v "$cache/packages:/root/.cache" -w /package \
   "$image" nice -n 10 swift test --scratch-path /build -j 3 "$@"
+
+# Once more without any network.
+if [ $# -eq 0 ]; then
+  swift_test --network none -e NO_NETWORK=1 \
+    -v "$here:/package" -v "$cache/build:/build" -v "$cache/packages:/root/.cache" -w /package \
+    "$image" nice -n 10 swift test --scratch-path /build --skip-build --filter FlightModeTests
+fi

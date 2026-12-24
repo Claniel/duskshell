@@ -33,6 +33,8 @@ final class SSHDriver {
     private var shell: (any Channel)?
 
     private var plan: LoginPlan
+    /// What the server said to the last try.
+    private var lastFailure: LoginFailure?
     private var offer: EventLoopPromise<NIOSSHUserAuthenticationOffer?>?
     private var offeredPasswordInteractively = false
 
@@ -104,23 +106,30 @@ final class SSHDriver {
     }
 
     func answer(_ answered: HostKeyQuestion, trust: Bool) {
-        if trust {
-            // Even if the server lost patience in the meantime: the next try will not ask again.
-            let hosts = settings.knownHosts
-            Task { await hosts.remember(answered.key, host: answered.host, port: answered.port) }
+        let isCurrent = question?.id == answered.id
+        if isCurrent {
+            question = nil
+            waitsForPerson = false
         }
-        guard let question, question.id == answered.id, let verdict = keyVerdict else { return }
-        self.question = nil
+        guard trust else {
+            if isCurrent { finish(answered.isChanged ? .hostKeyChanged : .hostKeyNotTrusted) }
+            return
+        }
+        watchLogin()
+        // First remember, then go on: the next connection must not ask again. Also if the server lost patience
+        // in the meantime and this connection is already over.
+        let (hosts, me) = (settings.knownHosts, sendable)
+        Task {
+            await hosts.remember(answered.key, host: answered.host, port: answered.port)
+            if isCurrent { me.eventLoop.execute { me.value.accept(answered.key) } }
+        }
+    }
+
+    private func accept(_ key: HostKey) {
+        guard phase != .over, let verdict = keyVerdict else { return }
         keyVerdict = nil
-        waitsForPerson = false
-        if trust {
-            acceptedKey = question.key
-            watchLogin()
-            verdict.succeed(())
-        } else {
-            finish(question.isChanged ? .hostKeyChanged : .hostKeyNotTrusted)
-            verdict.fail(ChannelError.eof)
-        }
+        acceptedKey = key
+        verdict.succeed(())
     }
 
     func close() { finish(.closed) }
@@ -178,8 +187,9 @@ final class SSHDriver {
     }
 
     /// The library found something wrong. After that it does not go on.
-    fileprivate func failed(_ error: any Error) {
-        guard phase != .over else { return }
+    fileprivate func failed(_ error: any Error, on failing: any Channel) {
+        // Of several addresses only one wins. What happens to the others does not matter.
+        guard phase != .over, let channel, channel === failing else { return }
         if let error = error as? NIOSSHError {
             switch error.type {
             case .keyExchangeNegotiationFailure, .invalidHostKeyForKeyExchange, .unknownPublicKey, .unknownSignature:
@@ -287,12 +297,8 @@ final class SSHDriver {
     }
 
     private func compare(_ key: HostKey, with known: HostKey?) {
-        guard phase != .over, let verdict = keyVerdict else { return }
-        if known == key {
-            keyVerdict = nil
-            acceptedKey = key
-            return verdict.succeed(())
-        }
+        guard phase != .over, keyVerdict != nil else { return }
+        if known == key { return accept(key) }
         let question = HostKeyQuestion(
             host: settings.server.host, port: settings.server.port, key: key,
             kind: known.map { .changed(old: $0) } ?? .new)
@@ -308,20 +314,10 @@ final class SSHDriver {
         guard phase != .over else { return promise.succeed(nil) }
         phase = .loggingIn
         offer = promise
-        // Later calls come from the answer of the server, see `wire(failedLogin:)`.
-        if lastFailure == nil, plan.passwordIsDone == false, !asked {
-            asked = true
-            propose(plan.next(after: nil))
-        } else if let failure = lastFailure {
-            lastFailure = nil
-            propose(plan.next(after: failure))
-        } else {
-            finish(.closedByServer(""))
-        }
+        let failure = lastFailure
+        lastFailure = nil
+        propose(plan.next(after: failure))
     }
-
-    private var asked = false
-    private var lastFailure: LoginFailure?
 
     private func propose(_ step: LoginPlan.Step) {
         guard let promise = offer else { return }
@@ -390,7 +386,7 @@ final class SSHDriver {
 
     private func askForTmux() {
         let username = settings.server.username
-        openChannel(handler: { Probe { [weak self] output in
+        openChannel(handler: { [weak self] in Probe { [weak self] output in
             guard let self, self.phase == .opening else { return }
             switch KeepWorkRunning.read(output, username: username) {
             case .tmux(let major, let minor):
@@ -571,7 +567,7 @@ private final class Tail: ChannelInboundHandler {
     func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) { driver?.event(event) }
 
     func errorCaught(context: ChannelHandlerContext, error: any Error) {
-        driver?.failed(error)
+        driver?.failed(error, on: context.channel)
         context.close(promise: nil)
     }
 }

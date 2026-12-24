@@ -265,6 +265,24 @@ extension [UInt8] {
         await session.close()
     }
 
+    /// The person thinks longer than the server waits. The yes still counts for the next time.
+    @Test func aYesThatComesTooLate() async throws {
+        let hosts = TemporaryKnownHosts()
+        let proxy = try await Proxy(host: new)
+        let session = Session("127.0.0.1", proxy.port, hosts: hosts)
+        await session.start()
+        #expect(await session.recorder.wait { !$0.questions.isEmpty })
+        await proxy.cut()
+        #expect(await session.recorder.closed() == .closedByServer(""))
+        await session.connection.answer(try #require(await session.recorder.questions.first), trust: true)
+        try await Task.sleep(for: .milliseconds(200))
+        let next = Session("127.0.0.1", proxy.port, hosts: hosts)
+        #expect(await next.open())
+        #expect(await next.recorder.questions.isEmpty)
+        await next.close()
+        await proxy.stop()
+    }
+
     // MARK: The terminal
 
     @Test(arguments: both) func sizeAndItsChange(_ host: String) async {
@@ -663,6 +681,15 @@ extension [UInt8] {
         #expect(await session.run("echo works").contains("works"))
         await session.close()
         await admin.close()
+    }
+}
+
+/// `Tests/run.sh` runs this once more in a container without any network, like a phone in flight mode.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["NO_NETWORK"] != nil)) struct FlightModeTests {
+    @Test(arguments: ["example.org", "203.0.113.5", "2001:db8::5"]) func saysThatThereIsNoInternet(_ host: String) async {
+        let session = Session(host, connectTimeout: .seconds(2))
+        await session.start()
+        #expect(await session.recorder.closed(20) == .noInternet)
     }
 }
 
