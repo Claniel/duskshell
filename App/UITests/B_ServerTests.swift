@@ -181,6 +181,10 @@ final class B_ServerTests: PhoneTest {
         typePassword("x\n")
         tap("form.connect")
         XCTAssertTrue(app.staticTexts["The server is there, but refuses this port"].waitForExistence(timeout: 15))
+        wait("there is not enough room for the buttons", within: 3) {
+            let button = find("state.again")
+            return button.isHittable && button.frame.maxY <= app.frame.maxY
+        }
         picture("28-refused")
     }
 

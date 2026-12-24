@@ -56,6 +56,8 @@ extension CloseReason {
 /// Stands on the ground, directly below the horizon, as long as the connection is not simply open.
 struct StateStrip: View {
     let session: Session
+    /// How much room the words need, told again whenever they change.
+    var onHeight: (CGFloat) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -82,6 +84,9 @@ struct StateStrip: View {
         .padding(.horizontal, 20)
         .padding(.vertical, session.phase == .open ? 0 : 12)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHeight($0) }
+        .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("state")
     }

@@ -38,7 +38,6 @@ final class TerminalController: UIViewController {
     private var atTheBottom: NSLayoutConstraint!
     private var panelHeight: NSLayoutConstraint!
     private var readingHeight: NSLayoutConstraint!
-    private var stripHeight: NSLayoutConstraint?
     private var padHeight: NSLayoutConstraint!
     private var topGap: NSLayoutConstraint!
     private let pad = UIView()
@@ -149,7 +148,10 @@ final class TerminalController: UIViewController {
         strip?.removeFromParent()
         stripBox.removeFromSuperview()
         stripBox = UIView()
-        let host = UIHostingController(rootView: StateStrip(session: new))
+        stripBox.clipsToBounds = true
+        // Never quite zero: a view without any height would not be laid out and could not tell how much it needs.
+        let height = stripBox.heightAnchor.constraint(equalToConstant: 44)
+        let host = UIHostingController(rootView: StateStrip(session: new) { height.constant = max($0.rounded(.up), 1) })
         host.view.backgroundColor = .clear
         host.safeAreaRegions = []
         addChild(host)
@@ -158,8 +160,6 @@ final class TerminalController: UIViewController {
         stack.insertArrangedSubview(stripBox, at: 0)
         host.didMove(toParent: self)
         strip = host
-        let height = stripBox.heightAnchor.constraint(equalToConstant: 0)
-        stripHeight = height
         NSLayoutConstraint.activate([
             height,
             host.view.topAnchor.constraint(equalTo: stripBox.topAnchor),
@@ -179,7 +179,6 @@ final class TerminalController: UIViewController {
         panelHeight.constant = KeyPanelView.height(width: view.bounds.width, window: view.bounds.height) + max(bottom - 10, 0)
         readingHeight.constant = ReadingBar.height + max(bottom - 16, 0)
         padHeight.constant = bottom
-        measureStrip()
         if let session, place.bounds.height > 40, view.window != nil { session.begin() }
     }
 
@@ -302,14 +301,6 @@ final class TerminalController: UIViewController {
                 focus()
             }
         }
-        DispatchQueue.main.async { [weak self] in self?.measureStrip() }
-    }
-
-    private func measureStrip() {
-        guard let strip, let stripHeight, !stripBox.isHidden else { return }
-        let inside = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
-        let height = strip.sizeThatFits(in: CGSize(width: inside, height: 600)).height.rounded(.up)
-        if abs(stripHeight.constant - height) > 0.5 { stripHeight.constant = height }
     }
 
     private func moveLight(_ x: CGFloat) { horizon.position = x + place.frame.minX }
