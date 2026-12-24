@@ -450,6 +450,19 @@ extension [UInt8] {
         await proxy.stop()
     }
 
+    /// A length that no packet can have is noticed at once, not only by the silence after it.
+    @Test(arguments: [UInt32(900_000), 0, .max]) func anImpossibleLength(_ length: UInt32) async throws {
+        let proxy = try await Proxy(host: new)
+        let session = Session("127.0.0.1", proxy.port, keepAlive: nil)
+        #expect(await session.open())
+        await session.run("true")
+        try await Task.sleep(for: .milliseconds(200))
+        proxy.change { $0.falseLength = length }
+        await session.connection.type("x")
+        #expect(await session.recorder.closed(3) == .lost)
+        await proxy.stop()
+    }
+
     @Test func aBrokenConnection() async throws {
         let proxy = try await Proxy(host: new)
         let session = Session("127.0.0.1", proxy.port)

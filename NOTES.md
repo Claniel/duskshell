@@ -24,8 +24,17 @@
 - While the keys of a connection are being renewed (some servers do it every hour), swift-nio-ssh 0.15.5 throws away what a channel wants to send: typed letters are lost, the test `renewedKeysLoseNothing` shows it. So `SSHDriver` holds letters and sizes back during that time. The messages that let the server go on sending would be lost in the same way (seen in the code of the library, not in a test, OpenSSH leaves almost no room for it), and the terminal would freeze. So `Wire` hands over one packet at a time.
 - `KeyFileDecryption` (bcrypt, AES-256) is only for opening an own key file with a passphrase, because CryptoKit does not have these.
 
+- Only a message that was decrypted and is genuine counts as a sign of life for the keep alive packets.
+
+### What it cannot do
+- Log in with RSA or ECDSA keys, only Ed25519.
+- Talk to a server that offers neither `aes256-gcm@openssh.com` nor `aes128-gcm@openssh.com` (Dropbear on many routers, OpenSSH before 6.2), or only an RSA host key. The reason is then `.unsupported`.
+- Recognise a server that has several host keys by another one than last time: it asks, as for a changed key. It always prefers Ed25519, so this happens when a server gets its first Ed25519 key.
+- Ctrl+S from a Cyrillic letter. That is on purpose, it freezes a terminal.
+- Real colours in `tmux` before 3.2, they become the nearest of 256.
+
 ### Tests
-- `Core/Tests/run.sh` runs everything on Linux, it needs only Docker. It builds two servers (OpenSSH 10 with tmux 3.5, OpenSSH 6.6 with tmux 1.8), in a network of their own and without open ports, and removes them at the end. `KEEP=1` leaves them for the next run. `swift test` alone skips the tests that need a server.
+- `Core/Tests/run.sh` runs everything on Linux, it needs only Docker. It builds two servers (OpenSSH 10 with tmux 3.5, OpenSSH 6.6 with tmux 1.8), in a network of their own and without open ports, and removes them at the end. `KEEP=1` leaves them for the next run. `swift test` alone skips the tests that need a server. At the end one test runs in a container without any network, like a phone in flight mode.
 - The fixtures: `xterm.txt` is a recording of what a real xterm sends for every key, `keys.txt` was written by `ssh-keygen`.
 
 ### Careful
