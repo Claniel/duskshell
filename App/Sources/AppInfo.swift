@@ -5,6 +5,8 @@ enum AppInfo {
     static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+    /// Where people can ask, and where the source code is.
+    static let page = URL(string: "https://github.com/Claniel/duskshell")!
     static let identifier = Bundle.main.bundleIdentifier ?? "app"
 
     /// The tests start the app with this. It only makes the text of the terminal readable for them

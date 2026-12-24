@@ -72,6 +72,14 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("settings.privacy")
                         NavigationLink(T("Thanks and licences")) { ThanksScreen() }
                             .accessibilityIdentifier("settings.thanks")
+                        Link(destination: AppInfo.page) {
+                            HStack {
+                                Text(T("Questions and source code"))
+                                Spacer()
+                                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.mist)
+                            }
+                        }
+                        .accessibilityIdentifier("settings.page")
                     } footer: {
                         Text(verbatim: "\(AppInfo.name) \(AppInfo.version) (\(AppInfo.build))").foregroundStyle(Color.mist)
                     }

@@ -2041,6 +2041,23 @@
         }
       }
     },
+    "Questions and source code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questions and source code"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Въпроси и изходен код"
+          }
+        }
+      }
+    },
     "Return": {
       "extractionState": "manual",
       "localizations": {
