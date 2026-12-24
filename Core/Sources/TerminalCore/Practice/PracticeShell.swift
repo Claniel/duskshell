@@ -47,8 +47,8 @@ struct PracticeShell {
     mutating func start() -> String {
         let title = language("This is a practice server.", "Това е сървър за упражнение.")
         let text = language(
-            "It lives inside your phone. Nothing here is real, nothing can break\nand nothing is sent anywhere.",
-            "Той живее в телефона ти. Нищо тук не е истинско, нищо не може да се\nсчупи и нищо не се изпраща никъде.")
+            "It lives inside your phone. Nothing here is real,\nnothing can break, nothing is sent anywhere.",
+            "Той живее в телефона ти. Нищо тук не е истинско,\nне може да се счупи и не се изпраща никъде.")
         let hint = language("Type help to see what it can do.", "Напиши help, за да видиш какво може.")
         return Self.lines("\u{1B}[1;33m\(title)\u{1B}[0m\n\(text)\n\(hint)\n\n") + newPrompt()
     }
@@ -75,7 +75,7 @@ struct PracticeShell {
             program = .ping(sent: sent + 1)
             nextTick = .seconds(1)
             let time = 11 + (sent * 7) % 5
-            return Self.lines("64 bytes from practice (127.0.0.1): icmp_seq=\(sent + 1) ttl=64 time=\(time).\(sent % 10) ms\n")
+            return Self.lines("64 bytes from practice: icmp_seq=\(sent + 1) time=\(time).\(sent % 10) ms\n")
         case .sleep: return stopProgram()
         case .top(let selected):
             nextTick = .seconds(2)
@@ -262,7 +262,7 @@ struct PracticeShell {
             program = .ping(sent: 0)
             nextTick = .milliseconds(300)
             let hint = language("Stop it with ctrl and c.", "Спри го с ctrl и c.")
-            return start + Self.lines("PING practice (127.0.0.1): 56 data bytes. \(hint)\n")
+            return start + Self.lines("PING practice (127.0.0.1): 56 data bytes\n\(hint)\n")
         case "sleep":
             let seconds = min(max(arguments.first.flatMap { Double($0) } ?? 1, 0), 86400)
             program = .sleep
@@ -276,8 +276,8 @@ struct PracticeShell {
             return start + logOut(status: arguments.first.flatMap { Int($0) } ?? 0, typed: "logout")
         default:
             text = command + ": " + language(
-                "command not found. Type help to see the commands of this practice server.",
-                "няма такава команда. Напиши help, за да видиш командите тук.") + "\n"
+                "command not found.\nType help to see what this server can do.",
+                "няма такава команда.\nНапиши help, за да видиш командите тук.") + "\n"
         }
         return start + Self.lines(text) + newPrompt()
     }
@@ -309,7 +309,19 @@ struct PracticeShell {
                     return "\(rights) you \(pad)\(number) Dec 24 18:00 \(name)\n"
                 }.joined()
             }
-            return names.map(\.0).joined(separator: "  ") + "\n"
+            // As many names in a row as there is room for.
+            var out = ""
+            var used = 0
+            for (name, shown) in zip(children.keys.sorted(), names.map(\.0)) {
+                let width = TextWidth.of(name)
+                if used > 0, used + 2 + width > size.columns {
+                    out += "\n"
+                    used = 0
+                }
+                out += (used > 0 ? "  " : "") + shown
+                used += (used > 0 ? 2 : 0) + width
+            }
+            return out + "\n"
         }
     }
 
@@ -369,7 +381,7 @@ struct PracticeShell {
             ("sleep 100", language("waits, stop it the same way", "чака, спира се по същия начин")),
             ("top", language("fills the screen, q ends it", "заема целия екран, q го спира")),
             ("seq 1 300", language("many lines, for scrolling", "много редове, за превъртане")),
-            ("history", language("what was typed, also with the arrow up", "какво е писано, също и със стрелка нагоре")),
+            ("history", language("what was typed, or the arrow up", "писаното досега, или стрелка нагоре")),
             ("clear", language("clean the screen", "изчисти екрана")),
             ("exit", language("leave", "излез")),
         ]
@@ -402,7 +414,7 @@ struct PracticeShell {
             let number = String(process.1)
             let pad = String(repeating: " ", count: max(0, 6 - number.count))
             let text = row(" \(1000 + index * 37) \(pad)\(number)  \(process.0)")
-            out += "\r\n" + (index == selected ? "\u{1B}[1;30;43m\(text)\u{1B}[0m" : text)
+            out += "\r\n" + (index == selected ? "\u{1B}[30;43m\(text)\u{1B}[0m" : text)
         }
         return out + "\u{1B}[J"
     }

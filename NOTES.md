@@ -65,6 +65,5 @@ Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ip
 
 ### Later (0.2)
 - RSA and ECDSA keys, and servers without AES-GCM. Both need work in `Core` below the library.
-- The greeting of the practice server is wider than a small iPhone and wraps in the middle of words.
 - Marking in tmux and in programs that fill the screen reaches only as far as the visible page.
 - Try it on real phones with VoiceOver, with a Bluetooth keyboard and with a slow mobile network.
