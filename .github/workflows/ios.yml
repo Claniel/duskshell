@@ -1,0 +1,96 @@
+# Started by hand only. Minutes on a Mac are scarce, see NOTES.md.
+name: iPhone
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "build, test, ipa"
+        type: string
+        default: test
+      only:
+        description: "Tests to run, separated by blanks (DuskUITests/A_PracticeTests/testTyping). Empty: all"
+        type: string
+        default: ""
+      phones:
+        description: "small big"
+        type: string
+        default: "small big"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 16
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tools
+        run: |
+          xcodebuild -version
+          curl -sLo /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  /tmp/xg.zip" | shasum -a 256 -c
+          unzip -q /tmp/xg.zip -d /tmp/xg
+          /tmp/xg/xcodegen/bin/xcodegen generate
+          python3 Tools/check_texts.py
+
+      - name: Packages and what was built last time
+        id: old
+        uses: actions/cache/restore@v5
+        with:
+          path: build
+          key: build-1-${{ inputs.what == 'ipa' && 'ipa' || 'sim' }}-${{ hashFiles('project.yml', 'Core/Package.swift') }}
+          restore-keys: build-1-${{ inputs.what == 'ipa' && 'ipa' || 'sim' }}-
+
+      - name: Build
+        if: "!contains(inputs.what, 'ipa')"
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Dusk.xcodeproj -scheme Dusk \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf \
+            > build.log 2>&1 || { grep -E "error:|failed|\*\* " build.log | sort -u | head -80; exit 1; }
+          grep -E "App/.*warning:" build.log | sort -u | head -40 || true
+          tail -2 build.log
+
+      - name: Keep the built packages
+        if: always() && steps.old.outputs.cache-hit != 'true' && inputs.what != 'ipa'
+        uses: actions/cache/save@v5
+        with:
+          path: build
+          key: ${{ steps.old.outputs.cache-primary-key }}
+
+      - name: Start the phones
+        if: contains(inputs.what, 'test')
+        run: Tools/ci/phones.sh ${{ inputs.phones }}
+
+      - name: Server for the tests
+        if: contains(inputs.what, 'test')
+        run: Tools/ci/server.sh
+
+      - name: Test
+        if: contains(inputs.what, 'test')
+        run: Tools/ci/test.sh "${{ inputs.phones }}" "${{ inputs.only }}"
+
+      - name: App without a signature
+        if: contains(inputs.what, 'ipa')
+        run: Tools/ci/ipa.sh
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: result
+          path: |
+            build.log
+            out/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,70 @@
+import DuskLogic
+import Foundation
+import Observation
+
+/// What somebody has set. Nothing here is secret.
+@MainActor @Observable
+final class AppSettings {
+    static let shared = AppSettings()
+
+    enum DoubleTap: String, CaseIterable, Identifiable {
+        case tab, backTab, escape, enter, nothing
+        var id: String { rawValue }
+    }
+
+    enum Pace: String, CaseIterable, Identifiable {
+        case slow, normal, fast
+        var id: String { rawValue }
+        /// How many rows the finger moves for one turn of the wheel.
+        var rows: Double {
+            switch self {
+            case .slow: 4
+            case .normal: 2.5
+            case .fast: 1.25
+            }
+        }
+    }
+
+    enum Cursor: String, CaseIterable, Identifiable {
+        case block, bar, underline
+        var id: String { rawValue }
+    }
+
+    static let letterSizes = 7.0...28.0
+    static let standardLetterSize = 12.0
+
+    /// Tells the terminals that are open that something has changed.
+    @ObservationIgnored var onChange: (() -> Void)?
+
+    var letterSize: Double { didSet { save(letterSize, "letterSize") } }
+    var doubleTap: DoubleTap { didSet { save(doubleTap.rawValue, "doubleTap") } }
+    var vibration: Bool { didSet { save(vibration, "vibration") } }
+    var pace: Pace { didSet { save(pace.rawValue, "pace") } }
+    var cursor: Cursor { didSet { save(cursor.rawValue, "cursor") } }
+    var cursorBlinks: Bool { didSet { save(cursorBlinks, "cursorBlinks") } }
+    var staysAwake: Bool { didSet { save(staysAwake, "staysAwake") } }
+    var locksApp: Bool { didSet { save(locksApp, "locksApp") } }
+    var keyRow: KeyRow { didSet { save(keyRow.stored, "keyRow") } }
+
+    @ObservationIgnored private let store: UserDefaults
+
+    init(store: UserDefaults = .standard) {
+        self.store = store
+        func value<Value>(_ name: String, _ standard: Value) -> Value { store.object(forKey: name) as? Value ?? standard }
+        let size: Double = value("letterSize", Self.standardLetterSize)
+        letterSize = min(max(size, Self.letterSizes.lowerBound), Self.letterSizes.upperBound)
+        doubleTap = DoubleTap(rawValue: value("doubleTap", "")) ?? .tab
+        vibration = value("vibration", true)
+        pace = Pace(rawValue: value("pace", "")) ?? .normal
+        cursor = Cursor(rawValue: value("cursor", "")) ?? .block
+        cursorBlinks = value("cursorBlinks", false)
+        staysAwake = value("staysAwake", true)
+        locksApp = value("locksApp", false)
+        keyRow = KeyRow(stored: value("keyRow", ""))
+    }
+
+    private func save(_ value: Any, _ name: String) {
+        store.set(value, forKey: name)
+        onChange?()
+    }
+}

@@ -1,0 +1,44 @@
+# Notes for whoever goes on
+
+## Core (package `TerminalCore`)
+
+### For the app
+- `import TerminalCore`. Local package, path `Core`, product `TerminalCore`.
+- The interface is the one in SPEC.md. `.connecting` is always the first event, `.closed` always the last one, then the stream ends. One object is one login. To connect again: `connection.again()`, or make a new one. Output can come before `.ready` (a greeting of the server).
+- **Order of typing.** Do not start one `Task` per key, letters could overtake each other. Put the bytes into one `AsyncStream`, and let one task read it and call `send`.
+- **Questions about the fingerprint** come as `.hostKey`. `question.isChanged` tells the two cases apart. Nothing about the person has been sent at that moment, not even the name. `answer(question, trust: false)` ends with `.hostKeyChanged` or `.hostKeyNotTrusted`.
+- `KnownHostsFile(url:)` keeps the fingerprints, one object for the whole app. They are not secret.
+- **Going to the background:** call `close()` when iOS says that the time is over (`expirationHandler` of the background task). Do not let iOS take the sockets away under a running connection. Keep the picture, and on return start `again()`. If the app was away only for a moment: `check()` finds out within four seconds whether the connection still lives.
+- **Reconnecting:** `ReconnectPolicy`, a small value per open terminal. Tell it `.isReady()`, ask `decide(after:)` after each `.closed`, call `refresh()` when the app is in front again or the network is back.
+- `.noInternet` is found by looking for any address on the device. `NWPathMonitor` of the app may know it earlier.
+- **Keys:** `KeyBytes.special(.up, modifiers, applicationCursor:)` for keys, `KeyBytes.text(text, modifiers)` for letters while `ctrl` or `alt` is on; it knows the Cyrillic letters. An empty result means that this letter means nothing with `ctrl`. For a Bluetooth keyboard use the place of the key (`UIKey.keyCode`), not the letter.
+- `ServerLine("ssh root@203.0.113.5 -p 2222")` for the address field, nil if there is no address in it.
+- **Keep my work running:** `Server.keepWorkRunning`. Two terminals to the same server need two `sessionName`s, otherwise the second one takes over the first. The mouse is switched on in that session, so that a finger can scroll.
+- **Second step at login** (a code from another device): give `SSHConnection` the closure `ask`. Without it such a login ends with `.moreStepsNeeded`.
+- `SSHPrivateKey(comment:)` makes a key, `publicLine` is for the server, `openSSHText` is secret and only for the Keychain. `SSHPrivateKey(openSSH:passphrase:)` reads a pasted one; with a passphrase it takes up to a second, so not on the main thread.
+- `PracticeConnection()` speaks the language in which the app is shown. For tests: `PracticeConnection(language: .english)`. `cat a` and Tab completes the long file name, `stty size` prints rows and columns, `sleep 100` and `ping` run until Ctrl+C, `seq 1 300` gives something to scroll, `top` fills the screen and wants the mouse.
+
+### How it works
+- `SSHDriver` is one login and lives on one event loop. `SSHConnection` only hands work over to it. `EventQueue` is between the network and the screen: if the screen is slow, the server has to wait.
+- swift-nio-ssh has no public way for "keyboard-interactive", for keep alive packets and for the reason why a server hangs up. `Wire` and `TappedCipher` add them through the public protocol `NIOSSHTransportProtection`: the library's own AES-GCM does the work, and the messages are looked at before and after it. No fork, no own encryption.
+- While the keys of a connection are being renewed (some servers do it every hour), swift-nio-ssh 0.15.5 throws away what a channel wants to send: typed letters are lost, the test `renewedKeysLoseNothing` shows it. So `SSHDriver` holds letters and sizes back during that time. The messages that let the server go on sending would be lost in the same way (seen in the code of the library, not in a test, OpenSSH leaves almost no room for it), and the terminal would freeze. So `Wire` hands over one packet at a time.
+- `KeyFileDecryption` (bcrypt, AES-256) is only for opening an own key file with a passphrase, because CryptoKit does not have these.
+
+### Tests
+- `Core/Tests/run.sh` runs everything on Linux, it needs only Docker. It builds two servers (OpenSSH 10 with tmux 3.5, OpenSSH 6.6 with tmux 1.8), in a network of their own and without open ports, and removes them at the end. `KEEP=1` leaves them for the next run. `swift test` alone skips the tests that need a server.
+- The fixtures: `xterm.txt` is a recording of what a real xterm sends for every key, `keys.txt` was written by `ssh-keygen`.
+
+### Careful
+- The oldest iPhone system here is iOS 17. Linux compiles newer functions without a word, only the build on the Mac notices them.
+
+## App
+
+**How it is put together**
+- `project.yml` makes the project (XcodeGen). `App/Logic` is a package without a screen: colours, key row, marking, wheel, pasting, with tests. `App/Sources` is the app. `App/UITests` press like a finger.
+- `Session` is one open server: terminal, connection, connecting again. `SessionManager` holds all of them and the background. `TerminalController` lays out terminal, horizon and ground.
+- Every text goes through `T("…")`. `Tools/check_texts.py` finds what is missing in a language.
+- `DuskTerminalView` keeps the taps of SwiftTerm out (`addGestureRecognizer`) and decides itself. While something is marked, `Session` takes no output, so nothing moves under the finger. The server waits meanwhile.
+
+**Runs on the Mac of GitHub**
+Started by hand: Actions, iPhone. `what`: build, test or ipa. `only`: single tests. `phones`: small, big, pad.
+The first real build is kept (cache), so later ones only build the app.

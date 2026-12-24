@@ -1,0 +1,8 @@
+.build/
+DerivedData/
+*.xcodeproj/
+.swiftpm/
+*.ipa
+.DS_Store
+App/Generated/
+__pycache__/
