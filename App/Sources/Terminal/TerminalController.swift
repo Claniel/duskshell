@@ -43,8 +43,6 @@ final class TerminalController: UIViewController {
     private let pad = UIView()
     private var shownRow: KeyRow?
     private var watching = 0
-    /// Where the keyboard begins, as it says itself. Only looked at on the iPad.
-    private var keyboardTop = CGFloat.infinity
     /// Nothing can be typed any more, so there is no need for keys.
     private var isDead = false
     private let noKeyboard = UIView(frame: .zero)
@@ -125,26 +123,15 @@ final class TerminalController: UIViewController {
         arrange()
         showKeys()
         watch()
-        if traitCollection.userInterfaceIdiom == .pad {
-            NotificationCenter.default.addObserver(
-                self, selector: #selector(keyboardMoved), name: UIResponder.keyboardDidChangeFrameNotification, object: nil)
-        }
     }
 
-    @objc private func keyboardMoved(_ note: Notification) {
-        guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let window = view.window else { return }
-        keyboardTop = view.convert(frame, from: window.screen.coordinateSpace).minY
-        view.setNeedsLayout()
-    }
-
-    /// After an iPad was turned, the guide for the keyboard forgets the round rim above the letters (iOS 26), and the keys would lie half behind it.
-    private func keepClearOfTheKeyboard() {
-        guard traitCollection.userInterfaceIdiom == .pad else { return }
-        let guide = view.keyboardLayoutGuide.layoutFrame.minY
-        let hidden = guide - keyboardTop
-        let wanted = hidden > 0.5 && hidden < 40 ? -hidden : 0
-        if abs(aboveKeyboard.constant - wanted) > 0.5 { aboveKeyboard.constant = wanted }
-        session?.terminal.layoutNotes = "guide \(guide), keyboard \(keyboardTop), height \(view.bounds.height)"
+    /// On a lying iPad iOS 26 counts the keyboard without the round rim above the letters, and the keys would lie half behind it.
+    private func keepClearOfTheRim() {
+        guard #available(iOS 26, *), traitCollection.userInterfaceIdiom == .pad else { return }
+        let keyboard = view.keyboardLayoutGuide.layoutFrame
+        // With a Bluetooth keyboard there is only a low bar, or nothing.
+        let wanted: CGFloat = view.bounds.width > view.bounds.height && keyboard.height > 200 ? -17 : 0
+        if aboveKeyboard.constant != wanted { aboveKeyboard.constant = wanted }
     }
 
     // MARK: Which terminal
@@ -201,7 +188,7 @@ final class TerminalController: UIViewController {
         panelHeight.constant = KeyPanelView.height(width: view.bounds.width, window: view.bounds.height) + max(bottom - 10, 0)
         readingHeight.constant = ReadingBar.height + max(bottom - 16, 0)
         padHeight.constant = bottom
-        keepClearOfTheKeyboard()
+        keepClearOfTheRim()
         if let session, place.bounds.height > 40, view.window != nil { session.begin() }
     }
 

@@ -171,14 +171,11 @@ final class DuskTerminalView: TerminalView {
         didSet { if contentOffset != oldValue { noticeScrolling() } }
     }
 
-    /// Only for the tests, when they report what they have seen.
-    var layoutNotes = ""
-
     /// What stands on the screen, for the tests. VoiceOver reads the terminal line by line, that is SwiftTerm's work.
     override var accessibilityValue: String? {
         get {
             guard AppInfo.isTested else { return super.accessibilityValue }
-            return visibleRowsText(0..<terminalDimensions.rows).joined(separator: "\n") + "\u{1F}\(cell.width) \(cell.height)\u{1F}\(layoutNotes)"
+            return visibleRowsText(0..<terminalDimensions.rows).joined(separator: "\n") + "\u{1F}\(cell.width) \(cell.height)"
         }
         set { super.accessibilityValue = newValue }
     }
