@@ -1,26 +1,57 @@
 # Duskshell
 
-A calm, dark SSH terminal for the iPhone. You save a server once, tap it, and work. No ads, no account, no tracking.
+A calm, dark SSH terminal for the iPhone and the iPad. You save a server once, tap it, and work. No ads, no account, no tracking.
 
-* What it has to do: [SPEC.md](SPEC.md)
-* How it looks and why: [DESIGN.md](DESIGN.md)
-* For whoever goes on working here: [NOTES.md](NOTES.md)
+<p>
+  <img src="docs/typing.png" width="24%" alt="The terminal with the key row above the keyboard">
+  <img src="docs/keys.png" width="24%" alt="The mini keyboard with finished key combinations">
+  <img src="docs/marking.png" width="24%" alt="Marked text with two handles and the menu Copy, Paste, Select all">
+  <img src="docs/reading.png" width="24%" alt="The keyboard is hidden, the whole screen is for reading">
+</p>
 
-## Onto your own iPhone, without the App Store
-The app is built without a signature. A small program on a computer signs it with your own Apple account and puts it onto the phone. A free Apple account is enough.
+## What it does
+* **The keys that the iPhone lacks.** A row above the keyboard with esc, tab, ctrl, alt, arrows and signs. Tap `ctrl` once for the next key, twice to keep it on. Behind one button lies a mini keyboard: `^C` stop, `^R` search, `^Z` pause and more, each with a word that says what it does, and F1 to F12.
+* **Double tap is Tab.** Anywhere on the text.
+* **One button hides the keyboard.** The server gets the new size, so you really see more rows.
+* **Hold to mark, then copy.** Two handles, scrolling at the edges, wrapped lines are copied as one.
+* **Scrolls where you expect it,** in the history and inside of tmux, htop and less. Two fingers change the size of the letters.
+* **Comes back by itself.** iOS ends connections shortly after you leave an app. Duskshell connects again when you return, and with "Keep my work running" (tmux on the server) you are exactly where you were.
+* **Careful with secrets.** Passwords and keys lie only in the Keychain of this phone. The fingerprint of a server is shown at the first visit, and if it ever changes, the login stops. A lock with Face ID is there if you want it.
+* **A practice server inside,** to try everything without a server.
+* English and Bulgarian, by the language of the phone. `ctrl` works with Cyrillic letters too.
 
-1. On GitHub: **Actions**, **iPhone**, **Run workflow**, `what: ipa`. After about ten minutes the finished run has the artifact `result`. In it lies `out/Duskshell-unsigned.ipa`.
-2. On a computer (Windows or Mac) install a sideloading tool, for example [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io).
-3. Connect the iPhone with the cable, tap "Trust" on it.
-4. Drag the `.ipa` into the tool, type your Apple account, start.
-5. On the iPhone: **Settings, General, VPN & Device Management**, tap your account, **Trust**.
-6. On the iPhone: **Settings, Privacy & Security, Developer Mode**, switch it on. The phone restarts.
+<p>
+  <img src="docs/list.png" width="24%" alt="The list of saved servers">
+  <img src="docs/login.png" width="24%" alt="The form for a server: address, port, user, password">
+  <img src="docs/settings.png" width="24%" alt="The settings">
+  <img src="docs/bulgarian.png" width="24%" alt="The mini keyboard in Bulgarian">
+</p>
 
-With a free account the app works for **7 days**, then repeat step 4. Your servers stay. AltStore can do that by itself while the computer is in the same Wi-Fi. With the paid Apple Developer Program it is a year.
+## Onto your iPhone
+Needs iOS 17 or newer. It is not in the App Store yet. The file `Duskshell-unsigned.ipa` from the [releases](https://github.com/Claniel/duskshell/releases) is the whole app **without a signature**, and an iPhone only starts signed apps. So a small program on your computer signs it with your own Apple account and puts it onto the phone. A free Apple account is enough.
 
-Use an Apple account for this that you would also trust to the tool. A second, free one made only for this is the careful way.
+**With [Sideloadly](https://sideloadly.io)** (Windows or Mac)
+1. Install Sideloadly. On Windows it also needs iTunes and iCloud, the versions from Apple's website, not from the Microsoft Store.
+2. Connect the iPhone with the cable, unlock it, tap "Trust".
+3. Pull `Duskshell-unsigned.ipa` into the window of Sideloadly, type your Apple account, press Start.
+4. On the iPhone: **Settings, General, VPN & Device Management**, tap your account, then **Trust**.
+5. On the iPhone: **Settings, Privacy & Security, Developer Mode**, switch it on. The phone restarts once.
 
-## Building
+**With [AltStore Classic](https://altstore.io)** (Windows or Mac, renews the app by itself)
+1. Install AltServer on the computer and with it AltStore on the iPhone, as [their guide](https://faq.altstore.io) shows. Steps 4 and 5 from above are needed here too.
+2. Open this page on the iPhone and download `Duskshell-unsigned.ipa`.
+3. In AltStore: **My Apps**, the **+** at the top, choose the file.
+
+With a free account Apple lets an app run for **7 days**, then it has to be signed again. Both programs can do that by themselves while the computer is on and in the same Wi-Fi. Your servers stay. With a paid developer account it is a year. If you do not want to type your main Apple account into such a program, make a second one only for this.
+
+## What it cannot do yet
+* Log in with RSA or ECDSA keys. Ed25519 works, and the app can make one for you.
+* Talk to very old servers (OpenSSH before 6.2) and to some small routers.
+* Copy files, forward ports.
+
+Questions and faults: [Issues](https://github.com/Claniel/duskshell/issues).
+
+## Building it yourself
 Needs a Mac with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```
@@ -35,6 +66,8 @@ swift test --package-path Core
 swift test --package-path App/Logic
 python3 Tools/check_texts.py
 ```
+
+[SPEC.md](SPEC.md) says what it has to do, [DESIGN.md](DESIGN.md) how it looks and why, [NOTES.md](NOTES.md) is for whoever goes on working here.
 
 ## License
 [Mozilla Public License 2.0](LICENSE). The font is JetBrains Mono (SIL Open Font License), the terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) (MIT), the connection is [SwiftNIO SSH](https://github.com/apple/swift-nio-ssh) (Apache 2.0). All licences are in the app, too.

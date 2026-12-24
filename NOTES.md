@@ -61,4 +61,10 @@
 - The end of a marking is exclusive, except in the last column.
 
 ### Tests on a simulator
-Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ipa`). `only`: single tests. `phones`: small middle big pad, old (iOS 18), oldest (iOS 17); each one is a job of its own. A phone with all tests takes about ten minutes. A real `sshd` with tmux runs next to the simulator, only for the tests. The pictures are in the artifact with the name of the phone, look at every one of them.
+Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ipa`). `only`: single tests. `phones`: small middle big pad, old (iOS 18), oldest (iOS 17); each one is a job of its own, `big+pad` is one job for both (better when GitHub has few Macs free). A phone with all tests takes about ten minutes. A real `sshd` with tmux runs next to the simulator, only for the tests. The pictures are in the artifact with the name of the phone, look at every one of them.
+
+### Later (0.2)
+- RSA and ECDSA keys, and servers without AES-GCM. Both need work in `Core` below the library.
+- The greeting of the practice server is wider than a small iPhone and wraps in the middle of words.
+- Marking in tmux and in programs that fill the screen reaches only as far as the visible page.
+- Try it on real phones with VoiceOver, with a Bluetooth keyboard and with a slow mobile network.

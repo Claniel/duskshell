@@ -12,7 +12,7 @@ on:
         type: string
         default: ""
       phones:
-        description: "small middle big pad, old (iOS 18), oldest (iOS 17)"
+        description: "small middle big pad, old (iOS 18), oldest (iOS 17). big+pad: one after the other on one Mac"
         type: string
         default: "small big"
 
@@ -48,7 +48,7 @@ jobs:
         include: ${{ fromJSON(needs.logic.outputs.jobs) }}
     name: ${{ matrix.phone || matrix.what }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
@@ -98,7 +98,7 @@ jobs:
 
       - name: Start the phone
         if: matrix.what == 'test'
-        run: Tools/ci/phones.sh "$PHONE"
+        run: Tools/ci/phones.sh "${PHONE%%+*}"
 
       - name: Server for the tests
         if: matrix.what == 'test'
@@ -106,7 +106,7 @@ jobs:
 
       - name: Test
         if: matrix.what == 'test'
-        run: Tools/ci/test.sh "$PHONE" "$ONLY"
+        run: Tools/ci/test.sh "${PHONE//+/ }" "$ONLY"
 
       - name: App without a signature
         if: matrix.what == 'ipa'

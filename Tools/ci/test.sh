@@ -1,5 +1,5 @@
 #!/bin/bash
-# test.sh <phone> <tests>: runs the tests and collects the pictures.
+# test.sh "<phones>" "<tests>": runs the tests on one phone after the other and collects the pictures.
 set -uo pipefail
 mkdir -p out
 result=0
@@ -7,6 +7,7 @@ only=()
 for one in $2; do only+=("-only-testing:$one"); done
 run=$(ls build/Build/Products/*.xctestrun | head -1)
 for size in $1; do
+  [ -e "/tmp/phone.$size" ] || Tools/ci/phones.sh "$size"
   for _ in $(seq 400); do [ -e "/tmp/phone.$size.ready" ] && break; sleep 1; done
   id=$(cat "/tmp/phone.$size")
   echo "== $size"
