@@ -49,7 +49,7 @@ With a free account Apple lets an app run for **7 days**, then it has to be sign
 * Talk to very old servers (OpenSSH before 6.2) and to some small routers.
 * Copy files, forward ports.
 
-Questions and faults: [Issues](https://github.com/Claniel/duskshell/issues).
+Questions and faults: [Issues](https://github.com/Claniel/duskshell/issues). What happens with your data: nothing, see [PRIVACY.md](PRIVACY.md).
 
 ## Building it yourself
 Needs a Mac with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
