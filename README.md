@@ -5,7 +5,7 @@ A calm, dark SSH terminal for the iPhone and the iPad. You save a server once, t
 <p>
   <img src="docs/typing.png" width="24%" alt="The terminal with the key row above the keyboard">
   <img src="docs/keys.png" width="24%" alt="The mini keyboard with finished key combinations">
-  <img src="docs/marking.png" width="24%" alt="Marked text with two handles and the menu Copy, Paste, Select all">
+  <img src="docs/marking.png" width="24%" alt="Marked text with two handles and the menu for copying">
   <img src="docs/reading.png" width="24%" alt="The keyboard is hidden, the whole screen is for reading">
 </p>
 
