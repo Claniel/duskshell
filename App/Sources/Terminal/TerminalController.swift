@@ -296,7 +296,11 @@ final class TerminalController: UIViewController {
             focus()
         } else if session.phase == .open, !session.terminal.isFirstResponder {
             // The question about the fingerprint has taken the keyboard. It needs a moment to go away.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.focus() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                // Never away from something that is open above the terminal.
+                guard let self, view.window?.rootViewController?.presentedViewController == nil else { return }
+                focus()
+            }
         }
         DispatchQueue.main.async { [weak self] in self?.measureStrip() }
     }
