@@ -53,6 +53,9 @@
 - The handles of the marked text are long presses of length zero, not swipes. A swipe only begins after ten points, and the end would lag behind the finger.
 - One turn of the wheel for 2.5 rows of finger movement. tmux scrolls five rows for a turn, the first one only opens its history, so the text follows the finger closely.
 - `-ui-test`, `-empty` and `-sample` only exist in test builds.
+- On a lying iPad iOS 26.2 tells the upper edge of the keyboard 17 points too low, both in the layout guide and in the notification. `keepClearOfTheRim` leaves that much room.
+- `StateStrip` tells its height itself (`onHeight`). Asking the hosting controller for it gave the height of the words before, now and then.
+- On iOS 18 a tap by a test goes to what lies on top. If a field is behind the button at the bottom of the form, a test has to scroll first, or use Return, which leads from field to field.
 
 ### SwiftTerm 1.99.6, what to know
 - F12 of a Bluetooth keyboard sends nothing, and Ctrl with a Cyrillic keyboard neither. `HardwareKeys` does both.
@@ -61,9 +64,10 @@
 - The end of a marking is exclusive, except in the last column.
 
 ### Tests on a simulator
-Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ipa`). `only`: single tests. `phones`: small middle big pad, old (iOS 18), oldest (iOS 17); each one is a job of its own, `big+pad` is one job for both (better when GitHub has few Macs free). A phone with all tests takes about ten minutes. A real `sshd` with tmux runs next to the simulator, only for the tests. The pictures are in the artifact with the name of the phone, look at every one of them.
+Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ipa`). `only`: single tests. `phones`: small middle big pad, old (iOS 18), oldest (iOS 17); each one is a job of its own, `big+pad` is one job for both (better when GitHub has few Macs free). A phone with all tests takes 15 to 25 minutes. If GitHub has no Mac for a quarter of an hour, it gives the job up, then start it again. A real `sshd` with tmux runs next to the simulator, only for the tests. The pictures are in the artifact with the name of the phone, look at every one of them.
 
 ### Later (0.2)
 - RSA and ECDSA keys, and servers without AES-GCM. Both need work in `Core` below the library.
 - Marking in tmux and in programs that fill the screen reaches only as far as the visible page.
+- On the iPad the letters could begin bigger.
 - Try it on real phones with VoiceOver, with a Bluetooth keyboard and with a slow mobile network.
