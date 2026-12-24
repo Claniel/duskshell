@@ -18,6 +18,7 @@ extension Color {
     static let unlit = Palette.pressed.color
     static let moon = Palette.moon.color
     static let mist = Palette.mist.color
+    static let hint = Palette.hint.color
     static let heather = Palette.heather.color
     static let glow = Palette.glow.color
     static let rose = Palette.rose.color

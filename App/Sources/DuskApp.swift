@@ -52,6 +52,8 @@ struct RootView: View {
             }
         }
         .background(Color.sky.ignoresSafeArea())
+        // Locked from the first moment, not only when the app is in front.
+        .onAppear { if Cover.shared.isLocked { Cover.shared.show() } }
         .sheet(item: $manager.editing, onDismiss: { _ = manager.current?.terminal.becomeFirstResponder() }) { ServerForm(existing: $0) }
     }
 }

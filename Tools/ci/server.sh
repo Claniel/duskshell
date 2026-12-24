@@ -13,14 +13,14 @@ export PATH=/opt/homebrew/bin:$PATH
 PS1='dusk:\W\$ '
 P
 sudo tee $home/signs.txt > /dev/null <<'S'
-⏺ Read(notes.txt)
-  ⎿  Read 42 lines
-✻ Working… (12s · ↑ 1.2k · esc to interrupt)
+⏺ notes.txt
+  ⎿  42 lines
+✻ Copying… (12s · ↑ 1.2k)
   ☐ first  ☒ second  ✔ third  ◐ fourth
 ╭──────────────────────────────────╮
 │ ❯ Напиши нещо                    │
 ╰──────────────────────────────────╯
-  ⏵⏵ accept edits on (shift+tab to cycle)
+  ⏵⏵ next ❯ ↵ ⇧⇥
 🌇 👍🏽 日本語 é ★ ⚠ ↯ ⠋⠙⠹ █▓▒░ ▁▂▃▄▅▆▇
 S
 sudo touch $home/a-very-long-file-name-that-nobody-wants-to-type.txt $home/.hushlogin

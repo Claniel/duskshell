@@ -37,6 +37,8 @@ public enum Palette {
     public static let pressed = Tone(0x5B4965)
     public static let moon = Tone(0xEFE8DD)
     public static let mist = Tone(0xAAB4CD)
+    /// Examples in empty fields.
+    public static let hint = Tone(0x8E9BB9)
     public static let heather = Tone(0xC3B2C6)
     public static let glow = Tone(0xFFB48C)
     public static let rose = Tone(0xEE8E9E)
@@ -57,6 +59,7 @@ public enum Palette {
         ("moon on sky", moon, sky), ("moon on lift", moon, lift), ("moon on ground", moon, ground),
         ("moon on key", moon, key), ("moon on pressed", moon, pressed), ("moon on marked", moon, marked),
         ("mist on sky", mist, sky), ("mist on lift", mist, lift),
+        ("hint on lift", hint, lift),
         ("heather on ground", heather, ground), ("heather on key", heather, key),
         ("glow on sky", glow, sky), ("glow on lift", glow, lift), ("glow on ground", glow, ground),
         ("glow on key", glow, key), ("ground on glow", ground, glow),

@@ -273,5 +273,13 @@ final class B_ServerTests: PhoneTest {
         }
         XCTAssertTrue(find("list.practice").waitForExistence(timeout: 6))
         wait("the app stays locked") { find("list.practice").isHittable }
+
+        // Started anew it is locked too.
+        app.terminate()
+        start(empty: false)
+        sleep(2)
+        XCTAssertFalse(find("list.practice").isHittable, "open without a face after a new start")
+        control("face?\(phone)&match")
+        wait("the app stays locked after a new start") { find("list.practice").isHittable }
     }
 }
