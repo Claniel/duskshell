@@ -69,12 +69,10 @@ enum KeepWorkRunning {
         return result.isEmpty ? "phone" : String(result)
     }
 
-    static func advice(install: String?, language: CoreLanguage) -> String {
-        var text = language(
-            "This server has no tmux, so your work will not survive a broken connection.",
-            "На този сървър няма tmux, затова работата ти няма да оцелее, ако връзката прекъсне.")
+    static func advice(install: String?) -> String {
+        var text = "This server has no tmux, so your work will not survive a broken connection."
         if let install {
-            text += "\r\n" + language("You can install it with:", "Можеш да го инсталираш с:") + " \u{1B}[1m\(install)\u{1B}[22m"
+            text += "\r\nYou can install it with: \u{1B}[1m\(install)\u{1B}[22m"
         }
         return "\u{1B}[33m\(text)\u{1B}[39m\r\n\r\n"
     }

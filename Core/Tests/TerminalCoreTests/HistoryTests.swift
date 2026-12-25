@@ -74,7 +74,7 @@ import Testing
     }
 
     @Test func thePracticeServerHasOne() async {
-        let connection = PracticeConnection(language: .english)
+        let connection = PracticeConnection()
         #expect(await connection.history() == .noAnswer)
         let recorder = Recorder()
         await recorder.record(connection)
@@ -145,7 +145,8 @@ import Testing
         await session.connection.type("seq 20000\r")
         for _ in 0..<3 {
             guard case .commands(let found) = await session.connection.history() else { Issue.record("nothing"); return }
-            #expect(found.first == "echo number-9000" && found.count == ShellHistory.mostCommands)
+            #expect(found.first == "echo number-9000", "\(found.first ?? ""), \(found.count) of them")
+            #expect(found.count == ShellHistory.mostCommands)
         }
         await session.close()
     }

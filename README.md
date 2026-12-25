@@ -3,14 +3,14 @@
 A calm, dark SSH terminal for the iPhone and the iPad. You save a server once, tap it, and work. No ads, no account, no tracking.
 
 <p>
+  <img src="docs/list.png" width="24%" alt="The list of saved servers">
   <img src="docs/typing.png" width="24%" alt="The terminal with the key row above the keyboard">
-  <img src="docs/keys.png" width="24%" alt="The mini keyboard with finished key combinations">
-  <img src="docs/marking.png" width="24%" alt="Marked text with two handles and the menu for copying">
-  <img src="docs/reading.png" width="24%" alt="The keyboard is hidden, the whole screen is for reading">
+  <img src="docs/keys.png" width="24%" alt="The panel with all keys, in the place of the keyboard">
+  <img src="docs/themes.png" width="24%" alt="The themes, each one with a small preview">
 </p>
 
 ## What it does
-* **The keys that the iPhone lacks.** A row above the keyboard with esc, tab, ctrl, alt, signs and arrows. Tap `ctrl` once for the next key, twice to keep it on. Behind one button lies a panel with all the others, F1 to F12 too, in exactly the place of the keyboard, so the text does not jump.
+* **The keys that the iPhone lacks.** A row above the keyboard with esc, tab, ctrl, alt, signs and arrows. Tap `ctrl` once for the next key, twice to keep it on. It works with a Cyrillic keyboard too. Behind one button lies a panel with all the others, F1 to F12 too, in exactly the place of the keyboard, so the text does not jump.
 * **Commands and history.** Save commands and type them with one tap. Search what was typed on the server before (bash, zsh, fish). The history is only shown, never stored on the phone.
 * **The password for `sudo`.** One key types the saved password, after Face ID, without showing it.
 * **27 themes,** dark and light: Dusk, Tokyo Night, Catppuccin, Rosé Pine, Everforest, Kanagawa, Flexoki, Ayu, Night Owl, Solarized, Gruvbox, Nord, Dracula and more. Even the small grey words can be read in each of them.
@@ -21,13 +21,12 @@ A calm, dark SSH terminal for the iPhone and the iPad. You save a server once, t
 * **Comes back by itself.** iOS ends connections shortly after you leave an app. Duskshell connects again when you return, and with "Keep my work running" (tmux on the server) you are exactly where you were.
 * **Careful with secrets.** Passwords and keys lie only in the Keychain of this phone. The fingerprint of a server is shown at the first visit, and if it ever changes, the login stops. A lock with Face ID is there if you want it.
 * **A practice server inside,** to try everything without a server.
-* English and Bulgarian, by the language of the phone. `ctrl` works with Cyrillic letters too.
 
 <p>
-  <img src="docs/list.png" width="24%" alt="The list of saved servers">
+  <img src="docs/history.png" width="24%" alt="What was typed on the server before, to search in and to tap">
+  <img src="docs/marking.png" width="24%" alt="Marked text with two handles and the menu for copying">
+  <img src="docs/reading.png" width="24%" alt="The keyboard is hidden, the whole screen is for reading">
   <img src="docs/login.png" width="24%" alt="The form for a server: address, port, user, password">
-  <img src="docs/settings.png" width="24%" alt="The settings">
-  <img src="docs/bulgarian.png" width="24%" alt="The mini keyboard in Bulgarian">
 </p>
 
 ## Onto your iPhone

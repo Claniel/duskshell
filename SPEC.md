@@ -15,7 +15,7 @@ A clean, dark SSH terminal. You save a server once (name, address, port, passwor
 **Keys**
 - A row above the keyboard, always the same height: `esc` `tab` `ctrl` `alt` arrows `|` `/` `-` `~` and more by swiping. Arrows and delete repeat while held.
 - `ctrl` and `alt`: one tap for the next key, second tap keeps them on, third tap switches them off. One sees clearly which of the three it is.
-- `ctrl` works with a Cyrillic keyboard too: the letter that sounds or stands like the Latin one (`с` gives Ctrl+C in both Bulgarian layouts).
+- `ctrl` works with a Cyrillic keyboard too: the letter that sounds or stands like the Latin one (the Cyrillic `с` gives Ctrl+C, wherever it stands).
 - A panel in the place of the iPhone keyboard, in the same height, so that the text does not jump. Four tabs:
   - **Keys:** all of them in groups of four: combinations, arrows, Home, End, PgUp, PgDn, Ins, Del, F1 to F12, signs. Above them "Arrange" (the row) and "Password" (types the saved password of this server, for `sudo`: only after Face ID or the code of the phone, never shown, without Return, and with one more question where nobody asks for a password).
   - **Commands:** saved ones. A tap types a command without Return, holding it gives run, edit, delete.
@@ -50,7 +50,7 @@ A clean, dark SSH terminal. You save a server once (name, address, port, passwor
 **Practice server**
 - A built-in one without a network ("Try it without a server"): a few commands, colours, something that runs until Ctrl+C, a file name long enough to complete with Tab. It says clearly that it is practice. Reviewers of Apple need it, new people too.
 
-**Languages:** English and Bulgarian, by the language of the phone. Every text in both.
+**Language:** English, whatever the phone speaks. What is typed and shown in the terminal can be in any language, Cyrillic too.
 
 ## Look
 Dark first. The terminal can wear other themes, light ones too, the rest of the app stays dark. Its own look, not a copy of another terminal and not black with one neon colour: the hour after sunset. Decide palette, type and one memorable detail, write them into DESIGN.md with reasons before building. The terminal font: JetBrains Mono (OFL) with Cyrillic, bundled. At least contrast 4.5 to 1 for every text. Works on the smallest iPhone (SE) and the biggest, upright and lying, and acceptably on an iPad. Dynamic Type and VoiceOver outside of the terminal. "Reduce motion" respected.

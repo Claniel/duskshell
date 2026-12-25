@@ -17,12 +17,11 @@ public final class SSHConnection: TerminalConnection {
 
     public convenience init(
         server: Server, credentials: Credentials, knownHosts: any KnownHosts, keepAlive: KeepAlive? = .standard,
-        language: CoreLanguage = .current, ask: Ask? = nil
+        ask: Ask? = nil
     ) {
         self.init(
             SSHDriver.Settings(
-                server: server, credentials: credentials, knownHosts: knownHosts, keepAlive: keepAlive,
-                language: language, ask: ask))
+                server: server, credentials: credentials, knownHosts: knownHosts, keepAlive: keepAlive, ask: ask))
     }
 
     init(_ settings: SSHDriver.Settings) {

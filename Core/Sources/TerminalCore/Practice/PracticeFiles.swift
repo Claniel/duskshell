@@ -11,37 +11,23 @@ struct PracticeFiles {
 
     let root: Node
 
-    init(language: CoreLanguage) {
+    init() {
         let log = (1...120).map { number in
             let level = number % 17 == 0 ? "WARN " : "INFO "
             return "2026-12-24 18:\(Self.two(number / 60)):\(Self.two(number % 60)) \(level) request \(1000 + number) done"
         }.joined(separator: "\n")
         let home: [String: Node] = [
-            Self.longName: .file(
-                language(
-                    "Well done! You typed one letter,\nthe Tab key did the rest.",
-                    "Браво! Ти написа една буква,\nа клавишът Tab довърши останалото.")),
+            Self.longName: .file("Well done! You typed one letter,\nthe Tab key did the rest."),
             "notes.txt": .file(
-                language(
-                    """
-                    Things to try here:
-                      1. Type  cat a  and tap the text twice:
-                         Tab completes the name.
-                      2. Type  ping  and stop it with ctrl and c.
-                      3. Hold a word with your finger, then copy it.
-                      4. Type  top  and hide the keyboard.
-                    More about SSH: https://www.openssh.com
-                    """,
-                    """
-                    Какво да пробваш тук:
-                      1. Напиши  cat a  и докосни текста два пъти:
-                         Tab довършва името.
-                      2. Напиши  ping  и го спри с ctrl и c.
-                      3. Задръж пръст върху дума и я копирай.
-                      4. Напиши  top  и скрий клавиатурата.
-                    Повече за SSH: https://www.openssh.com
-                    """)),
-            "бележки.txt": .file("Кирилицата работи:\nабвгдежзийклмнопрстуфхцчшщъьюя\nАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ"),
+                """
+                Things to try here:
+                  1. Type  cat a  and tap the text twice:
+                     Tab completes the name.
+                  2. Type  ping  and stop it with ctrl and c.
+                  3. Hold a word with your finger, then copy it.
+                  4. Type  top  and hide the keyboard.
+                More about SSH: https://www.openssh.com
+                """),
             "logs": .folder(["server.log": .file(log), "old": .folder([:])]),
             "pictures": .folder(["sunset.txt": .file(Self.sunset)]),
         ]

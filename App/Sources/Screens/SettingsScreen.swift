@@ -42,7 +42,7 @@ struct SettingsScreen: View {
                             LabeledContent(T("Size"), value: settings.letterSize.formatted(.number))
                         }
                         .accessibilityIdentifier("settings.size")
-                        Text(verbatim: "root@web:~# ls  абвгд  0Oo 1lI")
+                        Text(verbatim: "root@web:~# ls -la  0Oo 1lI")
                             .font(.custom(Mono.regular, fixedSize: settings.letterSize)).foregroundStyle(settings.look.text.color).lineLimit(1)
                             .padding(.horizontal, 12)
                             .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)

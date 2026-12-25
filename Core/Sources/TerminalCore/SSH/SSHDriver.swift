@@ -10,7 +10,6 @@ final class SSHDriver {
         var credentials: Credentials
         var knownHosts: any KnownHosts
         var keepAlive: KeepAlive?
-        var language: CoreLanguage
         var ask: SSHConnection.Ask?
         var connectTimeout: Duration = .seconds(12)
         /// How long the server may be silent during the login. Some look up names first or slow down after a wrong password.
@@ -427,7 +426,7 @@ final class SSHDriver {
                     command: KeepWorkRunning.command(
                         session: self.settings.server.sessionName, major: major, minor: minor))
             case .missing(let install):
-                let text = KeepWorkRunning.advice(install: install, language: self.settings.language)
+                let text = KeepWorkRunning.advice(install: install)
                 self.queue.push(.output(Array(text.utf8)))
                 self.openShell(command: nil)
             case .unknown: self.openShell(command: nil)

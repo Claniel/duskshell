@@ -2,8 +2,8 @@ import XCTest
 
 /// Everything that fingers do, on the practice server.
 final class A_PracticeTests: PhoneTest {
-    private func openPractice(language: String = "en") {
-        start(language: language)
+    private func openPractice() {
+        start()
         tap("list.practice")
         XCTAssertTrue(terminal.waitForExistence(timeout: 8))
         see("$")

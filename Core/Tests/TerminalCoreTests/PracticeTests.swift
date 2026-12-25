@@ -62,7 +62,7 @@ extension TerminalConnection {
 }
 
 @Suite struct PracticeTests {
-    let connection = PracticeConnection(language: .english)
+    let connection = PracticeConnection()
     let recorder = Recorder()
 
     private func begin(columns: Int = 80, rows: Int = 24) async {

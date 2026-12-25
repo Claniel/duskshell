@@ -71,7 +71,7 @@ Dusk is the first one. Three more are ours: Daylight, Green on black, Amber on b
 
 ## Type
 * **Large titles:** the system font in its *expanded* width, semibold. Wide and low, like a landscape. Only for the title of a screen.
-* **Everything else that is said in words:** the system font. It follows the size that somebody has chosen on the phone and has proper Cyrillic.
+* **Everything else that is said in words:** the system font. It follows the size that somebody has chosen on the phone.
 * **Everything that a machine reads:** JetBrains Mono, bundled (names of users, addresses, fingerprints, keys, commands, the terminal). The variant without ligatures, because in a terminal every character must stay in its own cell.
 
 ## Layout
