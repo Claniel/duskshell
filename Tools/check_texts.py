@@ -1,36 +1,49 @@
 #!/usr/bin/env python3
-"""Every text in the code has to exist in every language, with the same placeholders. Run from the root of the repository."""
+"""The app speaks only English. Reads every text that people see, in the app and in the practice server, and finds what
+does not belong there. Run from the root of the repository."""
 import json
 import pathlib
 import re
 import sys
+import unicodedata
 
-LANGUAGES = ("en", "bg")
 CALL = re.compile(r'\bT\(\s*"((?:[^"\\]|\\.)*)"')
-PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:@|d|lld|\.\d+f)")
+TEXT = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+COMMENT = re.compile(r"^\s*//.*$|(?<=\s)//\s.*$", re.M)
+# Letters that are typed with a Cyrillic keyboard, or that a server may ask with. Nobody is shown them.
+KEYS = {"PracticeShell.swift": {"я"}}
 wrong = []
 
-used = {}
+
+def is_foreign(text):
+    return any(c.isalpha() and not unicodedata.name(c, "").startswith("LATIN") for c in text)
+
+
+used = set()
 for path in sorted(pathlib.Path("App/Sources").rglob("*.swift")):
-    for found in CALL.finditer(path.read_text(encoding="utf-8")):
-        used.setdefault(json.loads(f'"{found[1]}"'), path.name)
+    code = path.read_text(encoding="utf-8")
+    for found in CALL.finditer(code):
+        text = json.loads(f'"{found[1]}"')
+        used.add(text)
+        if not text.strip():
+            wrong.append(f"{path.name}: an empty text")
+        if "—" in text or "–" in text:
+            wrong.append(f"{path.name}: “{text}” has a long dash")
 
-for name in ("Localizable", "InfoPlist"):
-    strings = json.loads(pathlib.Path(f"App/Resources/{name}.xcstrings").read_text(encoding="utf-8"))["strings"]
-    if name == "Localizable":
-        wrong += [f"{used[key]}: “{key}” is missing" for key in used if key not in strings]
-        wrong += [f"“{key}” is not used any more" for key in strings if key not in used]
-    for key, entry in strings.items():
-        for language in LANGUAGES:
-            text = entry["localizations"].get(language, {}).get("stringUnit", {}).get("value", "")
-            if not text.strip():
-                wrong.append(f"{language}: “{key}” is empty")
-            if name == "Localizable" and PLACEHOLDER.findall(text) != PLACEHOLDER.findall(key):
-                wrong.append(f"{language}: “{key}” has other placeholders")
-            if "—" in text or "–" in text:
-                wrong.append(f"{language}: “{key}” has a long dash")
-            if language == "bg" and re.search("[ѣѫыэё]", text):
-                wrong.append(f"bg: “{key}” has a letter that Bulgarian does not have")
+shown = [*pathlib.Path("App/Sources").rglob("*.swift"), *pathlib.Path("Core/Sources/TerminalCore/Practice").glob("*.swift"),
+         pathlib.Path("Core/Sources/TerminalCore/SSH/KeepWorkRunning.swift"), pathlib.Path("project.yml")]
+for path in sorted(shown):
+    for line in COMMENT.sub("", path.read_text(encoding="utf-8")).splitlines():
+        for text in TEXT.findall(line) if path.suffix == ".swift" else [line]:
+            if is_foreign(text) and text not in KEYS.get(path.name, ()):
+                wrong.append(f"{path.name}: “{text}” is not English")
 
-print("\n".join(wrong) or f"{len(used)} texts, {len(LANGUAGES)} languages, all there")
+for folder in ("App", "Core"):
+    for path in pathlib.Path(folder).rglob("*"):
+        if ".build" not in path.parts and path.suffix in (".xcstrings", ".strings", ".stringsdict", ".lproj"):
+            wrong.append(f"{path}: a translation")
+if "CFBundleLocalizations: [en]\n" not in pathlib.Path("project.yml").read_text(encoding="utf-8"):
+    wrong.append("project.yml: CFBundleLocalizations has to be [en]")
+
+print("\n".join(wrong) or f"{len(used)} texts, all English")
 sys.exit(1 if wrong else 0)

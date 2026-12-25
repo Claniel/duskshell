@@ -15,8 +15,12 @@ A clean, dark SSH terminal. You save a server once (name, address, port, passwor
 **Keys**
 - A row above the keyboard, always the same height: `esc` `tab` `ctrl` `alt` arrows `|` `/` `-` `~` and more by swiping. Arrows and delete repeat while held.
 - `ctrl` and `alt`: one tap for the next key, second tap keeps them on, third tap switches them off. One sees clearly which of the three it is.
-- `ctrl` works with a Cyrillic keyboard too: the letter that sounds or stands like the Latin one (`с` gives Ctrl+C in both Bulgarian layouts).
-- A panel instead of the iPhone keyboard (the mini keyboard): the finished combinations with a word that says what they do (`^C` stop, `^D` log out, `^Z` pause, `^R` search in the history, `^L` clean, `^A` `^E` start and end of the line, `^W` delete a word, `^U` delete the line), Home, End, PgUp, PgDn, Ins, Del, F1 to F12, symbols (`{}[]<>$&*;:'"\`). Smaller than the normal keyboard.
+- `ctrl` works with a Cyrillic keyboard too: the letter that sounds or stands like the Latin one (the Cyrillic `с` gives Ctrl+C, wherever it stands).
+- A panel in the place of the iPhone keyboard, in the same height, so that the text does not jump. Four tabs:
+  - **Keys:** all of them in groups of four: combinations, arrows, Home, End, PgUp, PgDn, Ins, Del, F1 to F12, signs. Above them "Arrange" (the row) and "Password" (types the saved password of this server, for `sudo`: only after Face ID or the code of the phone, never shown, without Return, and with one more question where nobody asks for a password).
+  - **Commands:** saved ones. A tap types a command without Return, holding it gives run, edit, delete.
+  - **History:** what was typed on the server before, newest first, each once, with a search field. Read from the file of the shell (bash, zsh, fish) through a second channel of the same login when the tab is opened. Only shown, never stored.
+  - **Themes:** small pictures of each, a tap changes the terminal at once. Smaller and bigger letters.
 - The row can be rearranged in the settings. Bluetooth keyboards work with all combinations.
 - The iPhone must not "help": no autocorrect, no capital letter, no smart quotes, no suggestions. Dictation and emoji may work.
 
@@ -34,7 +38,8 @@ A clean, dark SSH terminal. You save a server once (name, address, port, passwor
 - First visit: the fingerprint of the server is shown, once. If it ever changes, a clear warning stops the login. Never skip this quietly.
 - iOS ends connections about half a minute after the app goes to the background. The app says so honestly, keeps the picture, and reconnects by itself on return.
 - Per server a switch **"Keep my work running"**: uses `tmux` on the server (`new-session -A`), so that after a break one is exactly where one was. If the server has no tmux, it says how to install it and works without.
-- Several servers open at once, change by swiping on the title or from a list.
+- Several terminals open at once, also several on one server. Change by swiping on the small bars at the top, with two fingers to the side, or from the list "Open".
+- One tap on a card connects. One stays in the list until the terminal is ready. If it fails, the card says so, and a tap on it says why.
 - Errors in plain words with what to do: wrong password, nobody answers at this address, refused (wrong port?), too old encryption, no internet.
 
 **Safety**
@@ -45,10 +50,10 @@ A clean, dark SSH terminal. You save a server once (name, address, port, passwor
 **Practice server**
 - A built-in one without a network ("Try it without a server"): a few commands, colours, something that runs until Ctrl+C, a file name long enough to complete with Tab. It says clearly that it is practice. Reviewers of Apple need it, new people too.
 
-**Languages:** English and Bulgarian, by the language of the phone. Every text in both.
+**Language:** English, whatever the phone speaks. What is typed and shown in the terminal can be in any language, Cyrillic too.
 
 ## Look
-Dark first and only. Its own look, not a copy of another terminal and not black with one neon colour: the hour after sunset. Decide palette, type and one memorable detail, write them into DESIGN.md with reasons before building. The terminal font: JetBrains Mono (OFL) with Cyrillic, bundled. At least contrast 4.5 to 1 for every text. Works on the smallest iPhone (SE) and the biggest, upright and lying, and acceptably on an iPad. Dynamic Type and VoiceOver outside of the terminal. "Reduce motion" respected.
+Dark first. The terminal can wear other themes, light ones too, the rest of the app stays dark. Its own look, not a copy of another terminal and not black with one neon colour: the hour after sunset. Decide palette, type and one memorable detail, write them into DESIGN.md with reasons before building. The terminal font: JetBrains Mono (OFL) with Cyrillic, bundled. At least contrast 4.5 to 1 for every text. Works on the smallest iPhone (SE) and the biggest, upright and lying, and acceptably on an iPad. Dynamic Type and VoiceOver outside of the terminal. "Reduce motion" respected.
 
 ## How it is built
 - Swift, SwiftUI, iOS 17 and newer. `Core/` is a Swift package without UIKit, so that it can be tested on Linux. `App/` is the app. Project file made by XcodeGen from `project.yml`.
@@ -70,6 +75,7 @@ public protocol TerminalConnection: Sendable {
     func send(_ bytes: [UInt8]) async
     func resize(_ size: TerminalSize) async
     func answer(_ question: HostKeyQuestion, trust: Bool) async
+    func history() async -> HistoryAnswer
     func close() async
 }
 // SSHConnection(server:credentials:knownHosts:keepAlive:) and PracticeConnection() implement it.

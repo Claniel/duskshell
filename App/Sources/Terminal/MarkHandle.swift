@@ -11,6 +11,13 @@ final class MarkHandle: UIView {
     /// Between the finger and the anchor, so that the end does not jump under the finger.
     var grip = CGSize.zero
 
+    var tone: UIColor? {
+        didSet {
+            stem.backgroundColor = tone
+            head.backgroundColor = tone
+        }
+    }
+
     private let stem = UIView()
     private let head = UIView()
 
@@ -18,7 +25,6 @@ final class MarkHandle: UIView {
         self.side = side
         super.init(frame: CGRect(x: 0, y: 0, width: 48, height: 60))
         for part in [stem, head] {
-            part.backgroundColor = Palette.glow.ui
             part.isUserInteractionEnabled = false
             addSubview(part)
         }

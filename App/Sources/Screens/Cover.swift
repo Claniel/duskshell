@@ -20,7 +20,7 @@ final class Cover {
         new.windowLevel = .alert + 1
         new.overrideUserInterfaceStyle = .dark
         let host = UIHostingController(rootView: CoverView(state: state) { [weak self] in self?.ask() })
-        host.view.backgroundColor = UIColor(Color.sky)
+        host.view.backgroundColor = UIColor(Color.night)
         new.rootViewController = host
         new.isHidden = false
         window = new
@@ -74,11 +74,11 @@ private struct CoverView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Color.sky
+            Color.night
             SettingCursor()
             Horizon().padding(.top, -HorizonView.reach + HorizonView.line)
             ZStack {
-                Color.ground
+                Color.night
                 if state.failed {
                     Button(T("Unlock"), action: unlock)
                         .buttonStyle(GlowButtonStyle())

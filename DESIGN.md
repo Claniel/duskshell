@@ -1,13 +1,9 @@
 # How Duskshell looks, and why
 
 ## The idea
-The hour after sunset has two halves. Above the horizon the sky is a deep, cool blue and still has light in it. Below it the ground is dark and warm. Between them lies one thin line of last light.
+The hour after sunset: one deep, quiet blue from edge to edge, and one thin line of last light. Somebody reads long terminals on it, often in the dark, with one hand. So there is **one dark tone** for everything, what lies on it is only a little lighter, and colour is kept for the text of the server and for what can be pressed.
 
-A terminal on a phone has the same two halves: what you **read** (above) and what you **press** (below). So the app is built like that evening:
-
-* **Sky**, cool blue: the text of the server, the list of servers. Nothing else lives here.
-* **Ground**, warm dark plum: everything for the fingers. Key row, mini keyboard, buttons at the bottom.
-* **Horizon**, a line two points high between the two. It is the only place with a colour gradient in the whole app.
+Version 0.1 had two tones, a blue sky and a plum ground. On a phone in the hand the two halves looked like two apps. Now the light alone says where the text ends and the keys begin.
 
 ## The one memorable detail
 **The last light stands under your cursor.** The brightest point of the horizon line follows the column in which you type. It also says how the connection is, so no extra lamp or badge is needed:
@@ -16,33 +12,39 @@ A terminal on a phone has the same two halves: what you **read** (above) and wha
 |---|---|
 | light under the cursor | connected |
 | light wanders from side to side | connecting, or connecting again |
-| no light, only the grey line, plus words | not connected |
+| no light, only the thin line, plus words | not connected |
 
-The keyboard sinks below the horizon when it is hidden, and only the line and a narrow strip with the button remain. The icon tells the same story: a terminal cursor going down like the sun.
+The icon and the tile of every server tell the same story: a terminal cursor going down like the sun. While a server is being connected the same light runs around its tile.
 
-With "Reduce motion" the light stays in the middle and does not wander. The state is always written in words too, never only shown as light.
+With "Reduce motion" the light stays in the middle and does not wander, the ring stands still. The state is always written in words too, never only shown as light.
 
-Everything around this detail stays quiet: no shadows, no cards, no second gradient.
+## Rules
+1. **One ground.** Terminal, key row, panel and lists have the same colour. No second tone, no pictures, no glass of our own.
+2. **Surfaces are a little lighter, never outlined.** Cards, keys, fields: 1.1 to 1.4 to 1 against the ground. What is chosen or pressed is one step lighter again. No shadows.
+3. **Round corners that fit into each other:** card 20, tile 12, key 9, bars and pills completely round.
+4. **The accent means "you can press this" or "this is on".** In the row above the keyboard the letters themselves have it, so they need no boxes.
+5. **The only gradients** are the light on the horizon and the fading of what scrolls away under a bar.
+6. **The text gets the height.** No title bar above a terminal. What it did lies behind the small bars at the top.
+7. **Nothing jumps.** The panel takes the place of the keyboard in exactly the same height.
 
 ## Colours
 | Name | Hex | Where |
 |---|---|---|
-| Sky | `#141C30` | terminal, lists |
-| Lift | `#1E2840` | fields and groups on the sky |
-| Ground | `#271E2C` | everything below the horizon |
-| Key | `#3D3045` | a key |
-| Pressed | `#5B4965` | a key under the finger, the unlit line |
+| Night | `#141C30` | the ground of everything |
+| Card | `#1F2942` | cards, groups, fields |
+| Key | `#222D47` | a key, a round button |
+| Pressed | `#334162` | under the finger, and what is chosen |
+| Line | `#2F3B5A` | thin lines, the horizon without light |
 | Moon | `#EFE8DD` | text |
-| Mist | `#AAB4CD` | quieter text on the sky |
-| Hint | `#8E9BB9` | examples in empty fields |
-| Heather | `#C3B2C6` | quieter text on the ground |
+| Mist | `#AAB4CD` | quieter text |
+| Hint | `#929FBD` | examples in empty fields |
 | Glow | `#FFB48C` | the light: cursor, what can be tapped, what is switched on |
 | Rose | `#EE8E9E` | outer part of the light |
 | Venus | `#93CBDA` | links and advice |
 | Marked | `#3C5080` | marked text |
 | Warning | `#FF9A98` | errors, deleting |
 
-Why two dark tones of different warmth and not one: the eye finds the keys without borders and shadows, and the dark keyboard of the iPhone, which takes on the colour behind it, sits on the plum as if it belonged there.
+The tiles of the servers have seven colours of one evening, a new server gets the one that is there least often. The sign on them is always night.
 
 Why not black: with pure black, thin bright letters bleed on an OLED screen in the dark and moving text smears. The blue is dark enough for the night and still a colour by day.
 
@@ -62,66 +64,67 @@ Soft, equally bright, none of them shouting. "Bright black", which many programs
 | cyan | `#83CBD0` | `#A9E4E6` |
 | white | `#D9D5CC` | `#FFFBF2` |
 
+## Themes
+Only the terminal and what surrounds it (row, panel, small bars, horizon, the words about the connection) wear a theme. The lists and forms stay in the evening of the app, also under a light theme.
+
+Dusk is the first one. Three more are ours: Daylight, Green on black, Amber on black. The others belong to their authors, with their exact colours, see [THEMES.md](THEMES.md). The colours of keys, tabs and small grey words are not picked by hand for each theme but mixed from its ground and its text (`Look`), and lifted until they reach 4.5 to 1 on every surface on which they stand. Under a light theme the keyboard, the clock and the battery become the light ones.
+
 ## Type
 * **Large titles:** the system font in its *expanded* width, semibold. Wide and low, like a landscape. Only for the title of a screen.
-* **Everything else that is said in words:** the system font. It follows the size that somebody has chosen on the phone and has proper Cyrillic.
-* **Everything that a machine reads:** JetBrains Mono, bundled (names of users, addresses, fingerprints, keys, the terminal). The variant without ligatures, because in a terminal every character must stay in its own cell.
-
-Scale outside of the terminal: large title, headline, body, footnote. Four steps, no more.
+* **Everything else that is said in words:** the system font. It follows the size that somebody has chosen on the phone.
+* **Everything that a machine reads:** JetBrains Mono, bundled (names of users, addresses, fingerprints, keys, commands, the terminal). The variant without ligatures, because in a terminal every character must stay in its own cell.
 
 ## Layout
 Left aligned everywhere. A phone is held in one hand: what one presses often lies at the bottom.
 
-Servers:
+Servers. A tap connects, and the terminal comes when it is ready. Until then one stays here:
 ```
- (gear)                     +
- Servers                         <- wide title
- Web server             open     <- one tap connects
- root@203.0.113.5
- ---------------------------
- Database                ...
- ina@db.example.org:2222
- ---------------------------
+ Servers                    (+)
 
- ========= horizon =========
- Try it without a server         <- ground: what one can do here
- Practice on the phone
+ [tile] Web                 ...
+        root@203.0.113.5
+ (tile) Games                      <- a light runs around it
+        Connecting...
+ [tile] Home                 !     <- a tap says why
+        Wrong name or password
+
+ [ --- ] Try it without a server
+
+        ( Servers  Open  Settings )
 ```
 
 Terminal, typing:
 ```
- <     Web server         ...
+            - == -                 <- one small bar for each terminal
  root@web:~# tail -f _
 
-                          (v)    <- only when scrolled up
- ====== light ==============
- esc tab ctrl alt ^ v < > |  [mini] [hide]
+
+                          (v)      <- only when scrolled up
+ ------ light --------------
+ esc tab ctrl alt / | ~ - ^C  (::) [hide]
  [ keyboard of the iPhone     ]
 ```
 
-Terminal, reading. The title goes too, only one narrow strip stays:
+The panel, where the keyboard was:
 ```
- root@web:~# tail -f log
- ...
- ...
- ====== light ==============
- Web server             [show]
+ ------ light --------------
+ ( Keys  Commands  History  Themes ) (keyboard)
+ [ Arrange      ]  [ Password     ]
+ esc  tab  ctrl alt    /  |  ~  -
+ ^C   ^D   ^Z   ^R     <  ^  v  >
+ Home PgUp PgDn End    ...            (scrolls)
 ```
 
-Mini keyboard, lower than the iPhone keyboard. Every combination says in a word what it does:
-```
- esc tab ctrl alt ^ v < > |  [abc] [hide]
- ^C stop   ^D log out  ^Z pause  ^R search  ^L clear
- ^A start  ^E end      ^W word   ^U line    ^K rest
- Home  End  PgUp  PgDn  Ins  Del
- { } [ ] < > $ & * ; : ' " \ ...     (swipe)
- F1 F2 F3 F4 F5 F6 F7 F8 ...         (swipe)
-```
+Terminal, reading: the row goes too, only one narrow strip with the name and the button that brings the keyboard back.
 
 ## Keys
-* The whole height of the row can be hit, not only the drawn key.
+* The whole height of the row can be hit, not only the drawn letters. In the panel the gaps belong to the keys.
 * `ctrl` and `alt` have three clearly different faces: plain, **outlined in light** (for the next key), **filled with light and underlined** (stays on). Shape and not only colour, and VoiceOver says it.
 * A key answers when the finger goes down, by colour and a light tap in the hand. The fingers must not wait for the screen.
+* The key that pastes appears in the row only while something new lies on the clipboard.
+
+## Movement
+Short and quiet, about a third of a second, always the same curve: the chosen tab glides, a card gives way under the finger, the neighbour comes in from its side, the panel lies there when the keyboard slides away. With "Reduce motion" nothing moves, it only changes.
 
 ## What was left out
-A theme shop, transparency, animated start, sounds, badges, a tab bar. Whoever opens a terminal wants to be in the terminal.
+Transparency of our own, an animated start, sounds. Whoever opens a terminal wants to be in the terminal.

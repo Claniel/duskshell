@@ -39,5 +39,8 @@ public protocol TerminalConnection: Sendable {
     func send(_ bytes: [UInt8]) async
     func resize(_ size: TerminalSize) async
     func answer(_ question: HostKeyQuestion, trust: Bool) async
+    /// What was typed on this server before. Only read when somebody wants to see it, and never stored: it can hold
+    /// passwords.
+    func history() async -> HistoryAnswer
     func close() async
 }

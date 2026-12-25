@@ -28,7 +28,7 @@ struct KeysScreen: View {
             } footer: {
                 Text(T("A new key is of the kind Ed25519. The secret half stays in the Keychain of this phone.")).foregroundStyle(Color.mist)
             }
-            .listRowBackground(Color.lift)
+            .listRowBackground(Color.card)
         }
         .screenLook(T("Keys for logging in"))
         .sheet(isPresented: $isPasting) { PasteKeyForm { chosen?.wrappedValue = $0.id } }
@@ -68,8 +68,8 @@ struct KeysScreen: View {
             chosen.wrappedValue = key.id
             dismiss()
         }
-        .listRowBackground(Color.lift)
-        .swipeActions { Button { toDelete = key } label: { Label(T("Delete"), systemImage: "trash") }.tint(Color(red: 0.62, green: 0.2, blue: 0.24)) }
+        .listRowBackground(Color.card)
+        .swipeActions { Button { toDelete = key } label: { Label(T("Delete"), systemImage: "trash") }.tint(.deleting) }
     }
 
     private func make() {
@@ -107,11 +107,11 @@ private struct PasteKeyForm: View {
                 } footer: {
                     Text(T("The whole text of the file, with the first and the last line.")).foregroundStyle(Color.mist)
                 }
-                .listRowBackground(Color.lift)
+                .listRowBackground(Color.card)
                 if needsPassphrase {
-                    SecureField(T("Passphrase of the key"), text: $passphrase).listRowBackground(Color.lift)
+                    SecureField(T("Passphrase of the key"), text: $passphrase).listRowBackground(Color.card)
                 }
-                TextField(T("Name"), text: $name).listRowBackground(Color.lift)
+                TextField(T("Name"), text: $name).listRowBackground(Color.card)
                 if let problem {
                     Text(problem).foregroundStyle(Color.warning).listRowBackground(Color.clear)
                 }
@@ -126,7 +126,7 @@ private struct PasteKeyForm: View {
             }
         }
         .tint(.glow)
-        .presentationBackground(Color.sky)
+        .presentationBackground(Color.night)
     }
 
     private func save() async {

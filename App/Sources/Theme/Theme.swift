@@ -10,20 +10,27 @@ extension Tone {
     var color: Color { Color(uiColor: ui) }
 }
 
+/// The colours of the app itself. Around the terminal they come from its theme, see `Look`.
 extension Color {
-    static let sky = Palette.sky.color
-    static let lift = Palette.lift.color
-    static let ground = Palette.ground.color
+    static let night = Palette.night.color
+    static let card = Palette.card.color
     static let keyCap = Palette.key.color
-    static let unlit = Palette.pressed.color
+    static let pressed = Palette.pressed.color
+    static let line = Palette.line.color
     static let moon = Palette.moon.color
     static let mist = Palette.mist.color
     static let hint = Palette.hint.color
-    static let heather = Palette.heather.color
     static let glow = Palette.glow.color
     static let rose = Palette.rose.color
     static let venus = Palette.venus.color
     static let warning = Palette.warning.color
+    /// The ground of the button that deletes, white letters stand on it.
+    static let deleting = Color(red: 0.62, green: 0.2, blue: 0.24)
+}
+
+extension EnvironmentValues {
+    /// What the terminal wears. In the lists and forms it is always the evening of the app.
+    @Entry var look = Look(.dusk)
 }
 
 enum Mono {
@@ -53,6 +60,13 @@ extension Font {
     }
 }
 
+extension Animation {
+    /// Everything that moves in this app moves like this, or not at all.
+    @MainActor static var quiet: Animation? {
+        UIAccessibility.isReduceMotionEnabled ? nil : .spring(duration: 0.32, bounce: 0.12)
+    }
+}
+
 /// The big button at the end of a form.
 struct GlowButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
@@ -61,11 +75,11 @@ struct GlowButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .multilineTextAlignment(.center)
-            .foregroundStyle(isEnabled ? Color.ground : Color.mist)
+            .foregroundStyle(isEnabled ? Color.night : Color.mist)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(isEnabled ? Color.glow : Color.lift, in: RoundedRectangle(cornerRadius: 12))
+            .background(isEnabled ? Color.glow : Color.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
@@ -80,7 +94,35 @@ struct PlainButtonStyle: ButtonStyle {
             .foregroundStyle(tint)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(tint.opacity(configuration.isPressed ? 0.2 : 0.001), in: RoundedRectangle(cornerRadius: 12))
+            .background(tint.opacity(configuration.isPressed ? 0.2 : 0.001), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
+    }
+}
+
+/// A surface that gives way a little under the finger.
+struct PressedStyle: ButtonStyle {
+    var ground: Color
+    var pressed: Color
+    var corner: CGFloat = 20
+    @Environment(\.accessibilityReduceMotion) private var isStill
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? pressed : ground, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .scaleEffect(configuration.isPressed && !isStill ? 0.975 : 1)
+            .animation(isStill ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
+    }
+}
+
+/// The round buttons at the top of a list.
+struct RoundButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(Color.glow)
+            .frame(width: 44, height: 44)
+            .background(configuration.isPressed ? Color.pressed : Color.card, in: Circle())
+            .contentShape(Circle())
     }
 }

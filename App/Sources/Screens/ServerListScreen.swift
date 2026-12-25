@@ -1,46 +1,64 @@
+import DuskLogic
 import SwiftUI
 import TerminalCore
 
-/// What one sees first: the servers on the sky, and on the ground what one can do without one.
+/// What one sees first: a card for each server. One tap connects, and the terminal comes when it is ready.
 struct ServerListScreen: View {
     @Environment(SessionManager.self) private var manager
     @Environment(ServerStore.self) private var store
-    @State private var showsSettings = false
-    @State private var isAdding = false
     @State private var toDelete: SavedServer?
+    @State private var query = ""
+    @FocusState private var isSearching: Bool
+
+    /// With fewer servers one sees all of them at a glance.
+    private static let mostWithoutSearch = 3
+
+    private var hasSearch: Bool { store.servers.count > Self.mostWithoutSearch }
+    private var found: [SavedServer] {
+        guard hasSearch, !query.isEmpty else { return store.servers }
+        return store.servers.filter { Search.finds(query, in: [$0.title, $0.address]) }
+    }
 
     var body: some View {
-        @Bindable var manager = manager
-        NavigationStack {
-            Group {
-                if store.servers.isEmpty { empty } else { list }
-            }
-            .background(Color.sky.ignoresSafeArea())
-            .safeAreaInset(edge: .bottom, spacing: 0) { ground }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showsSettings = true } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel(T("Settings"))
-                        .accessibilityIdentifier("list.settings")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { isAdding = true } label: { Image(systemName: "plus") }
+        List {
+            ListTitle(title: T("Servers")) {
+                if !store.servers.isEmpty {
+                    Button { manager.wanted = .form(nil) } label: { Image(systemName: "plus") }
+                        .buttonStyle(RoundButtonStyle())
                         .accessibilityLabel(T("Add a server"))
                         .accessibilityIdentifier("list.add")
                 }
             }
-            .toolbarBackground(Color.sky, for: .navigationBar)
+            .cardRow(top: 8, bottom: 10)
+
+            if store.servers.isEmpty {
+                empty.cardRow(top: 0, bottom: 14)
+            } else {
+                if hasSearch { SearchField(query: $query, isFocused: $isSearching, prompt: T("Search")).cardRow(bottom: 9) }
+                ForEach(found) { server in
+                    card(server)
+                        .cardRow()
+                        .swipeActions {
+                            Button { toDelete = server } label: { Label(T("Delete"), systemImage: "trash") }.tint(.deleting)
+                            Button { manager.wanted = .form(server) } label: { Label(T("Change"), systemImage: "pencil") }.tint(.pressed)
+                        }
+                }
+                .onMove(perform: query.isEmpty ? { store.move(from: $0, to: $1) } : nil)
+                if found.isEmpty {
+                    Text(T("Nothing found")).foregroundStyle(Color.mist).frame(maxWidth: .infinity).cardRow(top: 24, bottom: 24)
+                }
+            }
+            if query.isEmpty { practice.cardRow(top: store.servers.isEmpty ? 5 : 20) }
         }
-        .tint(.glow)
-        .sheet(isPresented: $showsSettings) { SettingsScreen() }
-        .sheet(isPresented: $isAdding) { ServerForm(existing: nil) }
+        .cardList()
+        .scrollDismissesKeyboard(.immediately)
         .confirmationDialog(
             toDelete.map { T("Delete “%@”?", $0.title) } ?? "",
             isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }), titleVisibility: .visible,
             presenting: toDelete
         ) { server in
             Button(T("Delete"), role: .destructive) {
-                if let session = manager.session(for: server) { manager.close(session) }
+                manager.sessions(of: server).forEach(manager.close)
                 store.delete(server)
             }
         } message: { _ in
@@ -48,116 +66,202 @@ struct ServerListScreen: View {
         }
     }
 
-    private var title: some View {
-        Text(T("Servers"))
-            .font(.landscape)
-            .foregroundStyle(Color.moon)
-            .accessibilityAddTraits(.isHeader)
-    }
+    // MARK: One server
 
-    // MARK: With servers
-
-    private var list: some View {
-        List {
-            title
-                .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 10, trailing: 20))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            ForEach(store.servers) { server in
-                row(server)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 6))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparatorTint(.unlit)
-                    .swipeActions {
-                        Button { toDelete = server } label: { Label(T("Delete"), systemImage: "trash") }.tint(Color(red: 0.62, green: 0.2, blue: 0.24))
-                        Button { manager.editing = server } label: { Label(T("Change"), systemImage: "pencil") }.tint(.unlit)
-                    }
+    private func card(_ server: SavedServer) -> some View {
+        let sessions = manager.sessions(of: server)
+        let state = CardState(sessions)
+        return Card(
+            name: server.title, state: state, tile: ServerTile(tone: ServerTile.tone(server), isConnecting: state.isConnecting),
+            address: server.address
+        ) {
+            isSearching = false
+            if case .failed(let session) = state { manager.wanted = .why(session) } else { manager.open(server) }
+        } menu: {
+            Button { manager.wanted = .form(server) } label: { Label(T("Change"), systemImage: "pencil") }
+            if state.isConnecting {
+                Button { sessions.filter(\.isConnecting).forEach(manager.close) } label: { Label(T("Stop connecting"), systemImage: "xmark") }
             }
-            .onMove { store.move(from: $0, to: $1) }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .environment(\.defaultMinListRowHeight, 10)
-    }
-
-    private func row(_ server: SavedServer) -> some View {
-        let session = manager.session(for: server)
-        return HStack(spacing: 0) {
-            Button { withAnimation(.easeOut(duration: 0.25)) { manager.open(server) } } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(server.title).font(.headline).foregroundStyle(Color.moon)
-                        Text(verbatim: server.address).font(.machine()).foregroundStyle(Color.mist)
-                            .lineLimit(1).truncationMode(.middle)
-                    }
-                    Spacer(minLength: 0)
-                    if let session {
-                        Text(session.isLive ? T("open") : T("interrupted"))
-                            .font(.footnote)
-                            .foregroundStyle(session.isLive ? Color.glow : Color.mist)
-                    }
-                }
-                .padding(.vertical, 14)
-                .contentShape(Rectangle())
+            if case .open = state {
+                Button { sessions.forEach(manager.close) } label: { Label(T("Disconnect"), systemImage: "xmark") }
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("server.\(server.title)")
-
-            Menu {
-                Button { manager.editing = server } label: { Label(T("Change"), systemImage: "pencil") }
-                if let session {
-                    Button { manager.close(session) } label: { Label(T("Disconnect"), systemImage: "xmark") }
-                }
-                Button(role: .destructive) { toDelete = server } label: { Label(T("Delete"), systemImage: "trash") }
-            } label: {
-                Image(systemName: "ellipsis").foregroundStyle(Color.mist).frame(width: 48, height: 48).contentShape(Rectangle())
-            }
-            .accessibilityLabel(T("More about %@", server.title))
-            .accessibilityIdentifier("more.\(server.title)")
+            Button(role: .destructive) { toDelete = server } label: { Label(T("Delete"), systemImage: "trash") }
         }
     }
 
-    // MARK: Without servers
+    private var practice: some View {
+        let state = CardState(manager.sessions.filter(\.isPractice))
+        return Card(
+            name: T("Try it without a server"), state: state, tile: ServerTile(tone: .mist, isOutline: true),
+            note: T("A practice server on this phone, no network"), identifier: "list.practice"
+        ) {
+            isSearching = false
+            manager.openPractice()
+        } menu: {
+            if case .open = state {
+                Button { manager.sessions.filter(\.isPractice).forEach(manager.close) } label: { Label(T("Disconnect"), systemImage: "xmark") }
+            }
+        }
+    }
 
     private var empty: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                title
-                Text(T("Save a server once. After that one tap is enough."))
-                    .foregroundStyle(Color.mist)
-                Button(T("Add a server")) { isAdding = true }
-                    .buttonStyle(GlowButtonStyle())
-                    .padding(.top, 10)
-                    .accessibilityIdentifier("empty.add")
-            }
-            .padding(.horizontal, 20)
-            .frame(maxWidth: 560, alignment: .leading)
-            .frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: 18) {
+            Text(T("Save a server once. After that one tap is enough."))
+                .foregroundStyle(Color.mist)
+            Button(T("Add a server")) { manager.wanted = .form(nil) }
+                .buttonStyle(GlowButtonStyle())
+                .accessibilityIdentifier("empty.add")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// What a card has to say about its server.
+@MainActor
+enum CardState {
+    case closed
+    case connecting
+    case open(Int)
+    /// There is a terminal with text in it, but no connection any more.
+    case interrupted
+    case failed(Session)
+
+    init(_ sessions: [Session]) {
+        let open = sessions.filter { $0.wasOpen && $0.isLive }
+        if sessions.contains(where: \.isConnecting) {
+            self = .connecting
+        } else if !open.isEmpty {
+            self = .open(open.count)
+        } else if sessions.contains(where: \.wasOpen) {
+            self = .interrupted
+        } else if let session = sessions.first(where: \.hasFailed) {
+            self = .failed(session)
+        } else {
+            self = .closed
         }
     }
 
-    // MARK: Below the horizon
+    var isConnecting: Bool { if case .connecting = self { true } else { false } }
+}
 
-    private var ground: some View {
-        VStack(spacing: 0) {
-            Horizon()
-            Button { withAnimation(.easeOut(duration: 0.25)) { manager.openPractice() } } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(T("Try it without a server")).font(.headline).foregroundStyle(Color.moon)
-                        Text(T("A practice server on this phone, no network")).font(.subheadline).foregroundStyle(Color.heather)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right").foregroundStyle(Color.glow)
+/// A server: its tile, its name, and below it who and where, or what is happening.
+struct Card<Tile: View, Items: View>: View {
+    let name: String
+    let state: CardState
+    let tile: Tile
+    var address = ""
+    var note = ""
+    var identifier: String?
+    let onTap: () -> Void
+    @ViewBuilder var menu: Items
+    @Environment(\.dynamicTypeSize) private var letters
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 11) {
+                tile
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(name).font(.headline).foregroundStyle(Color.moon).lineLimit(letters.isAccessibilitySize ? nil : 2)
+                    second.lineLimit(letters.isAccessibilitySize ? nil : note.isEmpty ? 1 : 2)
                 }
                 .multilineTextAlignment(.leading)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
-                .contentShape(Rectangle())
+                Spacer(minLength: 40)
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("list.practice")
-            .background(Color.ground.ignoresSafeArea(edges: .bottom))
+            .padding(.vertical, 9)
+            .padding(.leading, 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .buttonStyle(PressedStyle(ground: .card, pressed: .pressed))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier ?? "server.\(name)")
+        .contextMenu { menu }
+        .overlay(alignment: .trailing) { edge }
+        .animation(Animation.quiet, value: words)
+    }
+
+    @ViewBuilder private var second: some View {
+        switch state {
+        case .closed:
+            if note.isEmpty {
+                Text(verbatim: address).font(.machine(.caption)).foregroundStyle(Color.mist).truncationMode(.middle)
+            } else {
+                Text(note).font(.subheadline).foregroundStyle(Color.mist).minimumScaleFactor(0.8)
+            }
+        case .failed: Text(words).font(.subheadline).foregroundStyle(Color.warning)
+        case .interrupted: Text(words).font(.subheadline).foregroundStyle(Color.mist)
+        default: Text(words).font(.subheadline).foregroundStyle(Color.glow)
+        }
+    }
+
+    private var words: String {
+        switch state {
+        case .closed: ""
+        case .connecting: T("Connecting…")
+        case .open(let count): count == 1 ? T("1 open") : T("%d open", count)
+        case .interrupted: T("interrupted")
+        case .failed(let session): session.trouble?.title ?? ""
+        }
+    }
+
+    @ViewBuilder private var edge: some View {
+        if case .failed = state {
+            // The whole card says why, so the mark needs no button of its own.
+            Image(systemName: "exclamationmark.circle")
+                .font(.system(size: 21, weight: .medium))
+                .foregroundStyle(Color.warning)
+                .frame(width: 48, height: 48)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else if Items.self != EmptyView.self, hasMenu {
+            Menu { menu } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(isOpen ? Color.glow : .mist)
+                    .frame(width: 48, height: 52)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(T("More about %@", name))
+            .accessibilityIdentifier("more.\(name)")
+        }
+    }
+
+    private var isOpen: Bool { if case .open = state { true } else { false } }
+    /// The practice server cannot be changed or deleted.
+    private var hasMenu: Bool { note.isEmpty || isOpen }
+}
+
+/// The field above a list.
+struct SearchField: View {
+    @Binding var query: String
+    var isFocused: FocusState<Bool>.Binding
+    let prompt: String
+    @Environment(\.look) private var look
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(look.quiet.color)
+            TextField("", text: $query, prompt: Text(prompt).foregroundStyle(look.quiet.color))
+                .foregroundStyle(look.text.color)
+                .tint(look.accent.color)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.return)
+                .focused(isFocused)
+                .accessibilityLabel(prompt)
+                .accessibilityIdentifier("search")
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(look.quiet.color).frame(width: 34, height: 40).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(T("Clear the search"))
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, query.isEmpty ? 14 : 4)
+        .frame(minHeight: 42)
+        .background(look.raised.color, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused.wrappedValue = true }
     }
 }

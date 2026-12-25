@@ -3,14 +3,12 @@
 public actor PracticeConnection: TerminalConnection {
     public nonisolated let events: AsyncStream<ConnectionEvent>
     private let queue = EventQueue()
-    private let language: CoreLanguage
     private var shell: PracticeShell?
     private var clock: Task<Void, Never>?
     private var clockRound = 0
     private var isOver = false
 
-    public init(language: CoreLanguage = .current) {
-        self.language = language
+    public init() {
         events = queue.stream
     }
 
@@ -21,7 +19,7 @@ public actor PracticeConnection: TerminalConnection {
 
     public func start(size: TerminalSize) {
         guard shell == nil, !isOver else { return }
-        var new = PracticeShell(size: size, language: language)
+        var new = PracticeShell(size: size)
         queue.push(.connecting)
         queue.push(.ready)
         write(new.start())
@@ -38,6 +36,11 @@ public actor PracticeConnection: TerminalConnection {
 
     /// There is no host key here, so there is never a question.
     public func answer(_ question: HostKeyQuestion, trust: Bool) {}
+
+    public func history() -> HistoryAnswer {
+        guard let shell, !isOver else { return .noAnswer }
+        return .commands(ShellHistory.newestFirst(shell.typed))
+    }
 
     public func close() {
         finish(.closed)

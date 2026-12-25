@@ -17,12 +17,11 @@ public final class SSHConnection: TerminalConnection {
 
     public convenience init(
         server: Server, credentials: Credentials, knownHosts: any KnownHosts, keepAlive: KeepAlive? = .standard,
-        language: CoreLanguage = .current, ask: Ask? = nil
+        ask: Ask? = nil
     ) {
         self.init(
             SSHDriver.Settings(
-                server: server, credentials: credentials, knownHosts: knownHosts, keepAlive: keepAlive,
-                language: language, ask: ask))
+                server: server, credentials: credentials, knownHosts: knownHosts, keepAlive: keepAlive, ask: ask))
     }
 
     init(_ settings: SSHDriver.Settings) {
@@ -63,6 +62,22 @@ public final class SSHConnection: TerminalConnection {
 
     public func answer(_ question: HostKeyQuestion, trust: Bool) async {
         driver.eventLoop.execute { [driver] in driver.value?.answer(question, trust: trust) }
+    }
+
+    public func history() async -> HistoryAnswer {
+        let reply = await withCheckedContinuation { (continuation: CheckedContinuation<SSHDriver.Reply, Never>) in
+            driver.eventLoop.execute { [driver] in
+                guard let value = driver.value else { return continuation.resume(returning: .noAnswer) }
+                // Room for what a .bashrc prints before it.
+                value.ask(ShellHistory.question, most: ShellHistory.mostBytes + 16_384) { continuation.resume(returning: $0) }
+            }
+        }
+        switch reply {
+        case .text(let bytes): return ShellHistory.read(bytes)
+        case .notAllowed: return .notAllowed
+        // The newest ones come last, so a part of it would show old ones as if they were new.
+        case .cut, .noAnswer: return .noAnswer
+        }
     }
 
     public func close() async {

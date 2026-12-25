@@ -45,6 +45,21 @@ final class AppSettings {
     var staysAwake: Bool { didSet { save(staysAwake, "staysAwake") } }
     var locksApp: Bool { didSet { save(locksApp, "locksApp") } }
     var keyRow: KeyRow { didSet { save(keyRow.stored, "keyRow") } }
+    var theme: Theme {
+        didSet {
+            look = theme.look
+            save(theme.id, "theme")
+        }
+    }
+    /// The colours around the text, calculated once from the theme.
+    private(set) var look: Look
+    /// Has seen what the small bars at the top of the terminal are for.
+    var knowsPills: Bool { didSet { save(knowsPills, "knowsPills") } }
+    @ObservationIgnored var keyboardRoom: KeyboardRoom {
+        didSet { if keyboardRoom != oldValue { store.set(keyboardRoom.stored, forKey: "keyboardRoom") } }
+    }
+    /// The state of the clipboard when the app was left, or when it was pasted. nil: never seen.
+    @ObservationIgnored var knownClipboard: Int? { didSet { store.set(knownClipboard, forKey: "knownClipboard") } }
 
     @ObservationIgnored private let store: UserDefaults
 
@@ -61,6 +76,16 @@ final class AppSettings {
         staysAwake = value("staysAwake", true)
         locksApp = value("locksApp", false)
         keyRow = KeyRow(stored: value("keyRow", ""))
+        let theme = Theme.named(value("theme", ""))
+        self.theme = theme
+        look = theme.look
+        knowsPills = value("knowsPills", false)
+        keyboardRoom = KeyboardRoom(stored: value("keyboardRoom", ""))
+        knownClipboard = store.object(forKey: "knownClipboard") as? Int
+    }
+
+    func changeLetters(by step: Double) {
+        letterSize = min(max(letterSize + step, Self.letterSizes.lowerBound), Self.letterSizes.upperBound)
     }
 
     private func save(_ value: Any, _ name: String) {

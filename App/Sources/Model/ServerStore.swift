@@ -11,6 +11,8 @@ struct SavedServer: Codable, Hashable, Identifiable {
 
     var server: Server
     var login: Login = .password
+    /// The number of its tile, see `Palette.tiles`. nil in lists of version 0.1.
+    var tile: Int?
 
     var id: UUID { server.id }
 
@@ -41,7 +43,7 @@ final class ServerStore {
     private(set) var keys: [SavedKey] = []
     @ObservationIgnored let knownHosts: KnownHostsFile
 
-    @ObservationIgnored private let folder: URL
+    @ObservationIgnored let folder: URL
     private var serversFile: URL { folder.appendingPathComponent("servers.json") }
     private var keysFile: URL { folder.appendingPathComponent("keys.json") }
 
@@ -59,9 +61,18 @@ final class ServerStore {
         knownHosts = KnownHostsFile(url: folder.appendingPathComponent("known_hosts"))
         servers = Self.read([SavedServer].self, serversFile) ?? []
         keys = Self.read([SavedKey].self, keysFile) ?? []
+        giveTiles()
         #if DEBUG
             if AppInfo.isTested, ProcessInfo.processInfo.arguments.contains("-sample") { servers = Self.sample }
+            if AppInfo.isTested, ProcessInfo.processInfo.arguments.contains("-many") { servers = Self.sample + Self.more }
+            giveTiles()
         #endif
+    }
+
+    private func giveTiles() {
+        for index in servers.indices where servers[index].tile == nil {
+            servers[index].tile = Tiles.next(taken: servers.compactMap(\.tile))
+        }
     }
 
     #if DEBUG
@@ -70,6 +81,12 @@ final class ServerStore {
             SavedServer(server: Server(name: "Web", host: "203.0.113.5", username: "root", keepWorkRunning: true)),
             SavedServer(server: Server(name: "Games", host: "198.51.100.24", port: 2222, username: "ina")),
             SavedServer(server: Server(name: "Home", host: "home.example.org", username: "ina")),
+        ]
+        /// Enough for the search field.
+        private static let more = [
+            SavedServer(server: Server(name: "Database", host: "db.example.net", username: "postgres")),
+            SavedServer(server: Server(name: "", host: "192.0.2.77", username: "root")),
+            SavedServer(server: Server(name: "Mail", host: "mail.example.org", port: 2200, username: "ina")),
         ]
     #endif
 
@@ -93,6 +110,7 @@ final class ServerStore {
         if let index = servers.firstIndex(where: { $0.id == server.id }) {
             servers[index] = server
         } else {
+            server.tile = Tiles.next(taken: servers.compactMap(\.tile))
             servers.append(server)
         }
         write(servers, serversFile)

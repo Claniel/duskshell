@@ -24,7 +24,13 @@ final class Session: Identifiable {
     let id = UUID()
     /// nil: the practice server.
     let serverID: UUID?
-    private(set) var phase: Phase = .connecting
+    /// There can be several terminals on one server. This is the first, the second, and so on.
+    let number: Int
+    private(set) var phase: Phase = .connecting { didSet { if phase == .open, oldValue != .open { SessionManager.shared.opened(self) } } }
+    /// There is a terminal with something in it. Without it only the list knows this session.
+    private(set) var wasOpen = false
+    /// When somebody has looked at it, so that a tap on its server leads back to the last one.
+    @ObservationIgnored var lastSeen = Date.now
     /// The person has looked at older text. A small arrow leads back.
     var isScrolledUp = false
     private(set) var letters = TerminalSize(columns: 80, rows: 24)
@@ -38,7 +44,6 @@ final class Session: Identifiable {
     @ObservationIgnored private var writer: AsyncStream<Outgoing>.Continuation?
     @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var resizeLater: Task<Void, Never>?
-    @ObservationIgnored private var wasOpen = false
     @ObservationIgnored private var attempts = 0
     @ObservationIgnored private var policy = ReconnectPolicy()
     @ObservationIgnored private var sentSize: TerminalSize?
@@ -49,8 +54,9 @@ final class Session: Identifiable {
         case size(TerminalSize)
     }
 
-    init(serverID: UUID?) {
+    init(serverID: UUID?, number: Int = 1) {
         self.serverID = serverID
+        self.number = number
         terminal = DuskTerminalView(settings: .shared)
         terminal.session = self
         terminal.terminalDelegate = self
@@ -58,12 +64,51 @@ final class Session: Identifiable {
 
     var isPractice: Bool { serverID == nil }
     var saved: SavedServer? { serverID.flatMap(ServerStore.shared.server) }
-    var title: String { isPractice ? T("Practice") : saved?.title ?? T("Deleted server") }
+    var title: String {
+        let name = isPractice ? T("Practice") : saved?.title ?? T("Deleted server")
+        return number == 1 ? name : "\(name) \(number)"
+    }
 
     var isLive: Bool {
         switch phase {
         case .over, .asleep, .noSecret: false
         default: true
+        }
+    }
+
+    var isConnecting: Bool {
+        switch phase {
+        case .connecting, .reconnecting, .asking: true
+        default: false
+        }
+    }
+
+    /// It did not work, and somebody has to know why.
+    var hasFailed: Bool {
+        switch phase {
+        case .noSecret: true
+        case .over(.closed), .over(.ended): false
+        case .over: true
+        default: false
+        }
+    }
+
+    /// What happened, in words.
+    var trouble: (title: String, advice: String)? {
+        switch phase {
+        case .asleep: (T("iOS ended the connection"), T("That happens about half a minute after the app goes to the background."))
+        case .noSecret: (T("The password is not on this phone"), T("Passwords do not move to a new phone. Type it once more."))
+        case .over(let reason): reason.words
+        default: nil
+        }
+    }
+
+    /// Something in the form of the server can help.
+    var isInTheForm: Bool {
+        switch phase {
+        case .noSecret: true
+        case .over(let reason): reason.isInTheForm && !isPractice
+        default: false
         }
     }
 
@@ -132,7 +177,10 @@ final class Session: Identifiable {
             }
             credentials = .key(key)
         }
-        return SSHConnection(server: saved.server, credentials: credentials, knownHosts: ServerStore.shared.knownHosts) {
+        var server = saved.server
+        // Two terminals with the same name would show the same, and throw each other out.
+        if number > 1 { server.sessionName += "_\(number)" }
+        return SSHConnection(server: server, credentials: credentials, knownHosts: ServerStore.shared.knownHosts) {
             [weak self] prompts in await self?.ask(prompts)
         }
     }
@@ -274,6 +322,36 @@ final class Session: Identifiable {
     func pasteNow(_ text: String) {
         pasteToConfirm = nil
         send(Pasting.bytes(for: text, bracketed: terminal.wantsBracketedPaste))
+    }
+
+    /// A saved command, or one from the history. Without `runs` it only stands there, and Return is up to the person.
+    func type(_ text: String, runs: Bool = false) {
+        terminal.unmark()
+        terminal.backToTheEnd()
+        let bracketed = terminal.wantsBracketedPaste
+        let isOneLine = Pasting.lines(in: text) == 1
+        // Several lines would be carried out one after the other.
+        guard isOneLine || runs || bracketed else {
+            pasteToConfirm = text
+            return
+        }
+        send(Pasting.bytes(for: text, bracketed: bracketed && !isOneLine) + (runs ? [0x0D] : []))
+    }
+
+    /// The saved password, for `sudo`. Without Return, and it is never shown.
+    var hasPassword: Bool { saved?.login == .password && serverID != nil }
+
+    func typePassword() {
+        guard let serverID, hasPassword, let password = Keychain.read(.password, for: serverID) else { return }
+        terminal.unmark()
+        terminal.backToTheEnd()
+        send(Array(password.utf8))
+    }
+
+    /// What was typed on the server before. It is shown and forgotten, never stored: it can hold passwords.
+    func history() async -> HistoryAnswer {
+        guard phase == .open, let connection else { return .noAnswer }
+        return await connection.history()
     }
 
     private func sendSize() {

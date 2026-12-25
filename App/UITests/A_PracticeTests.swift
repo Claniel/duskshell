@@ -2,8 +2,8 @@ import XCTest
 
 /// Everything that fingers do, on the practice server.
 final class A_PracticeTests: PhoneTest {
-    private func openPractice(language: String = "en") {
-        start(language: language)
+    private func openPractice() {
+        start()
         tap("list.practice")
         XCTAssertTrue(terminal.waitForExistence(timeout: 8))
         see("$")
@@ -69,12 +69,11 @@ final class A_PracticeTests: PhoneTest {
 
         // The arrow brings back the last command, and the row can be swiped.
         type("clear\n")
-        tap("key.up")
-        tap("key.up")
+        tapKey("up")
+        tapKey("up")
         see("echo back")
-        find("key.down").swipeLeft()
         picture("05-row-swiped")
-        tap("key.controlC")
+        tapKey("controlC")
         see("^C")
     }
 
@@ -89,22 +88,33 @@ final class A_PracticeTests: PhoneTest {
         tap("keys.show")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
 
+        // The panel takes the place of the keyboard, and the text stays where it is.
+        let before = terminal.frame
         tap("keys.panel")
-        XCTAssertTrue(find("key.f1").waitForExistence(timeout: 4))
+        XCTAssertTrue(find("panel.esc").waitForExistence(timeout: 4))
         wait("the keyboard is still there") { !app.keyboards.firstMatch.exists }
         picture("07-panel")
-        // The size is asked for with the mini keyboard: up, Return.
-        tap("key.up")
-        tap("key.enter")
+        XCTAssertEqual(terminal.frame.height, before.height, accuracy: 1, "the text jumps when the panel comes")
+        // The size is asked for with the panel: up, Return.
+        tap("panel.up")
+        tap("panel.enter")
         usleep(600_000)
         let withPanel = lastSize()
         XCTAssertEqual(withPanel, height)
-        XCTAssertGreaterThan(withPanel, typing.rows, "the mini keyboard is not lower than the iPhone keyboard")
+        XCTAssertEqual(withPanel, typing.rows, "the panel is not as high as the keyboard")
+        find("panel.keys").swipeUp()
+        XCTAssertTrue(find("panel.f1").isHittable, "the F keys cannot be reached")
+        picture("07-panel-end")
+        tap("keys.panel")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        usleep(1_200_000)
+        XCTAssertEqual(terminal.frame.height, before.height, accuracy: 1, "the text jumps when the keyboard comes back")
+        keysAreFree()
         tap("keys.hide")
         usleep(800_000)
         let reading = height
         XCTAssertGreaterThan(reading, withPanel + 5, "hiding the keyboard gives no more rows")
-        print("rows: typing \(typing.rows), mini keyboard \(withPanel), reading \(reading), columns \(typing.columns)")
+        print("rows: typing \(typing.rows), panel \(withPanel), reading \(reading), columns \(typing.columns)")
     }
 
     private func lastSize() -> Int {
@@ -210,8 +220,247 @@ final class A_PracticeTests: PhoneTest {
         see("lying")
         tap("keys.panel")
         picture("13-lying-panel")
+        tap("keys.panel")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        usleep(1_000_000)
         tap("keys.hide")
         picture("14-lying-reading")
         XCUIDevice.shared.orientation = .portrait
+    }
+
+    // MARK: The panel
+
+    func test8_Commands() {
+        openPractice()
+        type("clear\n")
+        panel("commands")
+        XCTAssertTrue(find("commands.new").waitForExistence(timeout: 4))
+        picture("60-commands-empty")
+        add("echo saved-$((1+1))", name: "")
+        add("ls -l", name: "Everything here")
+        let first = find("command.echo saved-$((1+1))")
+        XCTAssertTrue(first.waitForExistence(timeout: 4), "the command was not saved")
+        picture("61-commands")
+        // One tap types it, and nothing runs.
+        first.tap()
+        see("$ echo saved-$((1+1))")
+        usleep(500_000)
+        XCTAssertEqual(rows.count, 1, "it ran by itself:\n\(screen)")
+        panel("keys")
+        tap("panel.controlC")
+
+        // Holding it: run, edit, delete.
+        panel("commands")
+        hold("command.Everything here", until: "Run")
+        picture("62-command-menu")
+        app.buttons["Run"].firstMatch.tap()
+        see("notes.txt")
+        hold("command.Everything here", until: "Delete")
+        app.buttons["Delete"].firstMatch.tap()
+        wait("it was not deleted") { !find("command.Everything here").exists }
+
+        // They are still there after a new start.
+        app.terminate()
+        start(empty: false)
+        tap("list.practice")
+        see("$")
+        panel("commands")
+        XCTAssertTrue(find("command.echo saved-$((1+1))").waitForExistence(timeout: 4), "the commands are gone after a new start")
+    }
+
+    /// If the Mac stands still for a moment, the finger is taken away too early. So it may try once more.
+    private func hold(_ identifier: String, until button: String) {
+        for _ in 0..<2 {
+            find(identifier).press(forDuration: 0.9)
+            if app.buttons[button].firstMatch.waitForExistence(timeout: 4) { return }
+        }
+        XCTFail("holding \(identifier) opens no menu")
+    }
+
+    private func add(_ text: String, name: String) {
+        tap("commands.new")
+        XCTAssertTrue(find("command.text").waitForExistence(timeout: 5))
+        type(text)
+        if !name.isEmpty {
+            find("command.name").tap()
+            type(name)
+        }
+        tap("command.save")
+        wait("the form stays") { !find("command.text").exists }
+        usleep(400_000)
+    }
+
+    func test9_History() {
+        openPractice()
+        type("clear\n")
+        type("echo one-more\n")
+        see("one-more")
+        let before = terminal.frame
+        panel("history")
+        let newest = find("history.echo one-more")
+        XCTAssertTrue(newest.waitForExistence(timeout: 5), "the history is empty")
+        picture("63-history")
+        find("history.cat notes.txt").tap()
+        see("$ cat notes.txt")
+        panel("keys")
+        tap("panel.controlU")
+
+        // The search field brings the keyboard, the panel stands above it, and the text keeps its place.
+        panel("history")
+        tap("search")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard for the search")
+        type("sunset")
+        wait("the search finds nothing") { find("history.cat pictures/sunset.txt").exists && !newest.exists }
+        usleep(600_000)
+        picture("64-history-search")
+        XCTAssertLessThanOrEqual(find("search").frame.maxY, app.keyboards.firstMatch.frame.minY, "the keyboard covers the search field")
+        XCTAssertEqual(terminal.frame.height, before.height, accuracy: 1, "the text jumps when one searches")
+        find("history.cat pictures/sunset.txt").tap()
+        see("$ cat pictures/sunset.txt")
+        wait("the keyboard stays") { !app.keyboards.firstMatch.exists }
+        panel("keys")
+        tap("panel.enter")
+        usleep(600_000)
+        picture("65-after-history")
+    }
+
+    func testA_Themes() {
+        openPractice()
+        type("clear\n")
+        type("cat pictures/sunset.txt\n")
+        type("ls\n")
+        type("colors\n")
+        panel("themes")
+        XCTAssertTrue(find("theme.dusk").waitForExistence(timeout: 4))
+        picture("66-themes")
+        let before = columns
+        tap("letters.bigger")
+        tap("letters.bigger")
+        wait("the letters did not grow") { columns < before }
+        tap("letters.smaller")
+        tap("letters.smaller")
+        for name in ["tokyoNight", "flexokiLight", "gruvboxDark", "green"] {
+            choose(name)
+            picture("67-theme-\(name)")
+        }
+        for name in ["solarizedLight"] {
+            choose(name, above: true)
+            picture("67-theme-\(name)")
+        }
+        tap("keys.panel")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        usleep(1_000_000)
+        picture("68-light-keyboard")
+
+        // Remembered, and the lists stay dark.
+        app.terminate()
+        start(empty: false)
+        picture("69-list-after-light")
+        tap("list.practice")
+        see("$")
+        panel("themes")
+        XCTAssertTrue(find("theme.solarizedLight").waitForExistence(timeout: 4), "it does not show the chosen one")
+        XCTAssertTrue(find("theme.solarizedLight").isSelected, "the theme was not remembered")
+    }
+
+    /// The number of columns that fit, without asking the server.
+    private var columns: Int { Int(terminal.frame.width / cell.width) }
+
+    /// What is far away does not exist, so the test has to know in which direction to look.
+    private func choose(_ theme: String, above: Bool = false) {
+        let one = find("theme.\(theme)")
+        for _ in 0..<30 {
+            // The list has to stand still before its places count.
+            usleep(300_000)
+            guard one.exists else {
+                drag(above ? 90 : -90)
+                continue
+            }
+            let place = one.frame
+            if place.maxY > app.frame.maxY - 60 {
+                drag(-55)
+            } else if place.minY < find("tab.themes").frame.maxY + 4 {
+                drag(55)
+            } else {
+                break
+            }
+        }
+        one.tap()
+        wait("\(theme) was not chosen") { one.isSelected }
+        usleep(500_000)
+    }
+
+    /// Slowly and with a stop at the end, so that the list does not run on.
+    private func drag(_ way: CGFloat) {
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: way < 0 ? 0.88 : 0.72))
+        middle.press(forDuration: 0.02, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: way)), withVelocity: .slow, thenHoldForDuration: 0.25)
+    }
+
+    // MARK: Going from one place to another
+
+    func testB_SmallBarsAndEdge() {
+        start(hint: true)
+        tap("list.practice")
+        see("$")
+        XCTAssertTrue(find("hint").waitForExistence(timeout: 5), "nobody explains the small bars")
+        picture("70-hint")
+        type("echo this-is-one\n")
+        tap("pills")
+        XCTAssertTrue(app.buttons["All servers"].firstMatch.waitForExistence(timeout: 5))
+        wait("the note stays although it was understood", within: 2) { !find("hint").exists }
+        picture("71-menu")
+        app.buttons["One more terminal here"].firstMatch.tap()
+        wait("no second terminal") { find("pills").label == "Practice 2" }
+        see("$")
+        type("echo this-is-two\n")
+        see("this-is-two")
+        picture("72-two-terminals")
+        find("pills").swipeRight()
+        see("this-is-one")
+        find("pills").swipeLeft()
+        see("this-is-two")
+
+        // From the left edge back to the list, but only when the finger means it.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.002, dy: 0.3))
+        for round in 1...4 {
+            edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.3)), withVelocity: .slow, thenHoldForDuration: 0.4)
+            usleep(300_000)
+            XCTAssertTrue(find("pills").exists, "a little pull already left the terminal")
+            edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)))
+            wait("round \(round): the edge does not lead back") { !find("pills").exists }
+            guard round < 4 else { break }
+            tap("list.practice")
+            see("this-is-two")
+        }
+        picture("73-list-two-open")
+        tap("bar.open")
+        XCTAssertTrue(find("open.Practice 2").waitForExistence(timeout: 4))
+        picture("74-open")
+        tap("close.Practice 2")
+        wait("it is still open") { !find("open.Practice 2").exists }
+        tap("open.Practice")
+        see("this-is-one")
+    }
+
+    /// The app ended by itself once on iOS 17.5 when the list led back to an open server.
+    func testC_TwentyTimesThereAndBack() {
+        openPractice()
+        type("clear\n")
+        type("echo still-here\n")
+        see("still-here")
+        for round in 1...20 {
+            if round % 2 == 0 {
+                let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.002, dy: 0.3))
+                edge.press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)))
+                wait("round \(round): the edge does not lead back") { !find("pills").exists }
+            } else {
+                backToTheList()
+            }
+            tap("list.practice")
+            see("still-here")
+        }
+        type("echo and-it-types\n")
+        see("and-it-types")
+        print("rows: twenty times there and back, the app is alive")
     }
 }

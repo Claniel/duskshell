@@ -28,7 +28,7 @@ struct Session {
         if let tmux { (server.keepWorkRunning, server.sessionName) = (true, tmux) }
         connection = SSHConnection(
             SSHDriver.Settings(
-                server: server, credentials: credentials, knownHosts: hosts, keepAlive: keepAlive, language: .english,
+                server: server, credentials: credentials, knownHosts: hosts, keepAlive: keepAlive,
                 ask: ask, connectTimeout: connectTimeout, loginTimeout: loginTimeout))
     }
 

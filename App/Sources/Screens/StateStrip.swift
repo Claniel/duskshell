@@ -1,3 +1,4 @@
+import DuskLogic
 import SwiftUI
 import TerminalCore
 
@@ -53,32 +54,21 @@ extension CloseReason {
     }
 }
 
-/// Stands on the ground, directly below the horizon, as long as the connection is not simply open.
+/// Stands directly below the horizon, as long as the connection is not simply open.
 struct StateStrip: View {
     let session: Session
     /// How much room the words need, told again whenever they change.
     var onHeight: (CGFloat) -> Void = { _ in }
 
+    private var look: Look { AppSettings.shared.look }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            switch session.phase {
-            case .open:
-                EmptyView()
-            case .connecting:
-                line(T("Connecting to %@", session.title))
-            case .asking:
-                line(T("Waiting for your answer"))
-            case .reconnecting(let attempt):
-                line(attempt > 1 ? T("Connecting again, attempt %d", attempt) : T("Connecting again"))
-            case .asleep:
-                words(T("iOS ended the connection"), T("That happens about half a minute after the app goes to the background."))
-                buttons(form: false)
-            case .noSecret:
-                words(T("The password is not on this phone"), T("Passwords do not move to a new phone. Type it once more."))
-                buttons(form: true)
-            case .over(let reason):
-                words(reason.words.title, reason.words.advice)
-                buttons(form: reason.isInTheForm && !session.isPractice)
+            if let trouble = session.trouble {
+                words(trouble.title, trouble.advice)
+                buttons
+            } else if session.phase != .open {
+                line(waiting)
             }
         }
         .padding(.horizontal, 20)
@@ -91,34 +81,42 @@ struct StateStrip: View {
         .accessibilityIdentifier("state")
     }
 
+    private var waiting: String {
+        switch session.phase {
+        case .asking: T("Waiting for your answer")
+        case .reconnecting(let attempt): attempt > 1 ? T("Connecting again, attempt %d", attempt) : T("Connecting again")
+        default: T("Connecting to %@", session.title)
+        }
+    }
+
     private func line(_ text: String) -> some View {
-        Text(text).font(.subheadline).foregroundStyle(Color.heather)
+        Text(text).font(.subheadline).foregroundStyle(look.quiet.color)
             .lineLimit(2)
     }
 
     private func words(_ title: String, _ advice: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.headline).foregroundStyle(Color.moon)
+            Text(title).font(.headline).foregroundStyle(look.text.color)
                 .accessibilityIdentifier("state.title")
-            Text(advice).font(.subheadline).foregroundStyle(Color.heather)
+            Text(advice).font(.subheadline).foregroundStyle(look.quiet.color)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func buttons(form: Bool) -> some View {
+    private var buttons: some View {
         HStack(spacing: 10) {
             // The bright button is the one that helps.
-            if form {
-                Button(T("Change")) { SessionManager.shared.editing = session.saved }
-                    .buttonStyle(StripButtonStyle(filled: true))
+            if session.isInTheForm {
+                Button(T("Change")) { SessionManager.shared.wanted = .form(session.saved) }
+                    .buttonStyle(StripButtonStyle(look: look, filled: true))
                     .accessibilityIdentifier("state.change")
             }
             Button(T("Connect again")) { session.connectAgain() }
-                .buttonStyle(StripButtonStyle(filled: !form && session.phase != .over(.hostKeyChanged)))
+                .buttonStyle(StripButtonStyle(look: look, filled: !session.isInTheForm && session.phase != .over(.hostKeyChanged)))
                 .accessibilityIdentifier("state.again")
             Button(T("Close")) { SessionManager.shared.close(session) }
-                .buttonStyle(StripButtonStyle(filled: false))
+                .buttonStyle(StripButtonStyle(look: look, filled: false))
                 .accessibilityIdentifier("state.close")
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -126,6 +124,7 @@ struct StateStrip: View {
 }
 
 struct StripButtonStyle: ButtonStyle {
+    let look: Look
     var filled: Bool
 
     func makeBody(configuration: Configuration) -> some View {
@@ -133,10 +132,10 @@ struct StripButtonStyle: ButtonStyle {
             .font(.subheadline.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .foregroundStyle(filled ? Color.ground : Color.glow)
+            .foregroundStyle(filled ? look.onAccent.color : look.accent.color)
             .padding(.horizontal, 16)
             .frame(minHeight: 40)
-            .background(filled ? Color.glow : Color.keyCap, in: RoundedRectangle(cornerRadius: 10))
+            .background(filled ? look.accent.color : look.key.color, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Rectangle())
     }

@@ -36,7 +36,7 @@ struct ProofSheet: View {
                 } footer: {
                     Text(T("The server asks for this. It gets your answer and nobody else.")).foregroundStyle(Color.mist)
                 }
-                .listRowBackground(Color.lift)
+                .listRowBackground(Color.card)
             }
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
@@ -48,7 +48,7 @@ struct ProofSheet: View {
             .onAppear { focus = 0 }
         }
         .tint(.glow)
-        .presentationBackground(Color.sky)
+        .presentationBackground(Color.night)
         .interactiveDismissDisabled()
     }
 

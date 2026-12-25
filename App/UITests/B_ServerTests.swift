@@ -1,6 +1,6 @@
 import XCTest
 
-/// With a real OpenSSH server: name, password, address and port.
+/// With a real OpenSSH server: name, password, address and port. The first answer of the server may take long, see NOTES.md.
 final class B_ServerTests: PhoneTest {
     private func addServer(name: String, password: String, keep: Bool = false) {
         tap(find("empty.add").waitForExistence(timeout: 3) ? "empty.add" : "list.add")
@@ -23,6 +23,16 @@ final class B_ServerTests: PhoneTest {
         XCTAssertEqual(keepsRunning.value as? String, "1")
     }
 
+    /// What the card of a server says.
+    private func card(_ name: String, says words: String, within seconds: TimeInterval = 40, file: StaticString = #filePath, line: UInt = #line) {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if find("server.\(name)").exists, find("server.\(name)").label.contains(words) { return }
+            usleep(150_000)
+        }
+        XCTFail("the card says “\(find("server.\(name)").label)” and not “\(words)”", file: file, line: line)
+    }
+
     /// Return leads from the name to the password.
     private func typePassword(_ password: String) {
         type("\n")
@@ -38,14 +48,14 @@ final class B_ServerTests: PhoneTest {
         tap("form.connect")
 
         // First visit: the fingerprint is the one of the server.
-        XCTAssertTrue(find("hostkey.trust").waitForExistence(timeout: 10))
+        XCTAssertTrue(find("hostkey.trust").waitForExistence(timeout: 40))
         let fingerprint = control("fingerprint")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", fingerprint)).firstMatch.exists
             || app.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS %@", fingerprint)).firstMatch.exists,
             "another fingerprint than \(fingerprint)")
         picture("21-first-visit")
         tap("hostkey.trust")
-        see("dusk:~$", within: 12)
+        see("dusk:~$", within: 40)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
 
         type("cat a")
@@ -98,8 +108,8 @@ final class B_ServerTests: PhoneTest {
         type("printf '\\e[?1000l\\e[?1006l'; clear\n")
 
         // Back to the list: the server stays open, one tap leads back.
-        tap("title.back")
-        XCTAssertTrue(app.staticTexts["open"].waitForExistence(timeout: 4))
+        backToTheList()
+        card("Web server", says: "1 open")
         picture("23-list-open")
         tap("server.Web server")
         see("dusk:~$")
@@ -109,8 +119,11 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "Database", password: "not-the-password")
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        XCTAssertTrue(app.staticTexts["Wrong name or password"].waitForExistence(timeout: 15))
+        tap("hostkey.trust", wait: 40)
+        card("Database", says: "Wrong name or password")
+        picture("24-card-failed")
+        tap("server.Database")
+        XCTAssertTrue(find("state.change").waitForExistence(timeout: 5))
         picture("24-wrong-password")
         tap("state.change")
         let field = find("form.password")
@@ -118,16 +131,17 @@ final class B_ServerTests: PhoneTest {
         field.tap()
         type(password + "\n")
         tap("form.connect")
-        see("dusk:~$", within: 12)
-        tap("title.more")
-        app.buttons["Disconnect"].firstMatch.tap()
+        see("dusk:~$", within: 40)
+        menu("Disconnect")
 
         control("newkey")
         tap("server.Database")
-        XCTAssertTrue(find("hostkey.stop").waitForExistence(timeout: 10), "no warning about the changed key")
+        XCTAssertTrue(find("hostkey.stop").waitForExistence(timeout: 40), "no warning about the changed key")
         picture("25-changed-key")
         tap("hostkey.stop")
-        XCTAssertTrue(app.staticTexts["Stopped: this is not the same server as before"].waitForExistence(timeout: 6))
+        card("Database", says: "Stopped: this is not the same server")
+        tap("server.Database")
+        XCTAssertTrue(find("state.close").waitForExistence(timeout: 5))
         picture("26-stopped")
     }
 
@@ -135,9 +149,8 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "Work", password: password, keep: true)
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        XCTAssertTrue(find("title.name").waitForExistence(timeout: 8))
-        see("$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("$", within: 40)
         type("clear; echo here-I-was\n")
         wait("no answer") { rows.contains("here-I-was") }
 
@@ -185,7 +198,9 @@ final class B_ServerTests: PhoneTest {
         type("root")
         typePassword("x\n")
         tap("form.connect")
-        XCTAssertTrue(app.staticTexts["The server is there, but refuses this port"].waitForExistence(timeout: 15))
+        card("127.0.0.1", says: "The server is there, but refuses this port")
+        tap("server.127.0.0.1")
+        XCTAssertTrue(find("state.again").waitForExistence(timeout: 5))
         wait("there is not enough room for the buttons", within: 3) {
             let button = find("state.again")
             return button.isHittable && button.frame.maxY <= app.frame.maxY
@@ -197,8 +212,8 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "Web server", password: password)
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        see("dusk:~$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
 
         // Several lines: somebody has to say yes.
         control("copy?echo%20o-n-e%0Aecho%20t-w-o%0A")
@@ -216,13 +231,13 @@ final class B_ServerTests: PhoneTest {
         picture("31-signs")
 
         // A second server, and a swipe on the name leads back to the first.
-        tap("title.back")
+        backToTheList()
         tap("list.practice")
         see("practice", within: 8)
         picture("36-two-servers")
-        find("title.name").swipeRight()
+        find("pills").swipeRight()
         see("last row")
-        find("title.name").tap()
+        tap("pills")
         picture("32-open-servers")
         app.buttons["Practice"].firstMatch.tap()
         see("practice")
@@ -254,8 +269,8 @@ final class B_ServerTests: PhoneTest {
         control("authorize?\(environment["DUSK_PHONE"] ?? "booted")")
         app.navigationBars["Keys for logging in"].buttons.firstMatch.tap()
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        see("dusk:~$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
     }
 
     /// The same login saved twice: each entry has its own work.
@@ -263,19 +278,26 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "One", password: password, keep: true)
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        see("$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("$", within: 40)
         type("clear; echo work-of-one\n")
         see("work-of-one")
-        tap("title.back")
+        backToTheList()
         addServer(name: "Two", password: password, keep: true)
         tap("form.connect")
-        see("$", within: 12)
+        see("$", within: 40)
         XCTAssertFalse(screen.contains("work-of-one"), "both are in the same session")
         type("clear; tmux ls -F '#S'\n")
         see("phone-2")
-        tap("title.back")
-        app.staticTexts["One"].firstMatch.tap()
+        // One more terminal on the same server has its own work too.
+        menu("One more terminal here")
+        wait("no second terminal") { find("pills").label == "Two 2" }
+        see("$", within: 40)
+        type("clear; tmux ls -F '#S'\n")
+        see("phone-2_2")
+        backToTheList()
+        card("Two", says: "2 open")
+        tap("server.One")
         see("work-of-one")
         XCTAssertFalse(find("state").exists && find("state").isHittable, "the first one was thrown out")
     }
@@ -285,7 +307,7 @@ final class B_ServerTests: PhoneTest {
         let phone = environment["DUSK_PHONE"] ?? "booted"
         control("face?\(phone)&enroll")
         start()
-        tap("list.settings")
+        tap("bar.settings")
         for _ in 0..<3 where !find("settings.lock").isHittable { app.swipeUp() }
         find("settings.lock").switches.firstMatch.tap()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -293,7 +315,7 @@ final class B_ServerTests: PhoneTest {
         sleep(1)
         control("face?\(phone)&match")
         wait("the lock cannot be switched on") { find("settings.lock").switches.firstMatch.value as? String == "1" }
-        tap("settings.done")
+        tap("bar.servers")
 
         XCUIDevice.shared.press(.home)
         sleep(1)
@@ -319,5 +341,50 @@ final class B_ServerTests: PhoneTest {
         XCTAssertFalse(find("list.practice").isHittable, "open without a face after a new start")
         control("face?\(phone)&match")
         wait("the app stays locked after a new start") { find("list.practice").isHittable }
+    }
+
+    /// The history of the shell, read through a second channel, and the password for a question like the one of sudo.
+    func test9_HistoryAndPassword() {
+        let phone = environment["DUSK_PHONE"] ?? "booted"
+        control("face?\(phone)&enroll")
+        start()
+        addServer(name: "Web server", password: password)
+        tap("form.connect")
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
+        type("printf '%s\\n' 'cd /var/www' 'git pull' 'df -h' 'sudo apt update' > ~/.bash_history; clear\n")
+        usleep(500_000)
+        panel("history")
+        let update = find("history.sudo apt update")
+        XCTAssertTrue(update.waitForExistence(timeout: 12), "the history of the server does not come")
+        picture("37-history-real-server")
+        update.tap()
+        see("$ sudo apt update")
+        panel("keys")
+        tap("panel.controlC")
+
+        // Where nobody asks for a password the app asks once more.
+        tap("panel.password")
+        XCTAssertTrue(app.alerts["Nobody asks for a password here"].waitForExistence(timeout: 5))
+        picture("38-password-question")
+        app.alerts.buttons["Cancel"].tap()
+        usleep(500_000)
+
+        tap("keys.panel")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        type("clear; read -s -p 'Password: ' x; echo; echo \"${#x} letters\"\n")
+        see("Password: ")
+        panel("keys")
+        tap("panel.password")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for name in ["OK", "Allow"] where springboard.buttons[name].waitForExistence(timeout: 2) { springboard.buttons[name].tap() }
+        sleep(1)
+        control("face?\(phone)&match")
+        sleep(2)
+        XCTAssertFalse(screen.contains("letters"), "Return was typed too")
+        tap("panel.enter")
+        see("\(password.count) letters")
+        XCTAssertFalse(screen.contains(password), "the password stands on the screen")
+        picture("39-password-typed")
     }
 }

@@ -18,9 +18,8 @@ enum AppInfo {
     #endif
 }
 
-/// Every text that people see goes through here. The words stand in `Localizable.xcstrings`,
-/// and `Tools/check_texts.py` finds each one that is missing there.
-func T(_ key: String, _ arguments: any CVarArg...) -> String {
-    let text = Bundle.main.localizedString(forKey: key, value: key, table: nil)
-    return arguments.isEmpty ? text : String(format: text, locale: .current, arguments: arguments)
+/// Every text that people see goes through here, so that `Tools/check_texts.py` can read all of them. The app speaks
+/// English, whatever the phone speaks.
+func T(_ text: String, _ arguments: any CVarArg...) -> String {
+    arguments.isEmpty ? text : String(format: text, locale: .current, arguments: arguments)
 }

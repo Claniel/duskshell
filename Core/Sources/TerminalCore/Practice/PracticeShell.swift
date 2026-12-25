@@ -19,7 +19,6 @@ struct PracticeShell {
         "stty", "top", "uname", "whoami",
     ]
 
-    private let language: CoreLanguage
     private let files: PracticeFiles
     private var folder = PracticeFiles.home
     private var size: TerminalSize
@@ -34,22 +33,28 @@ struct PracticeShell {
     /// Set as soon as the person has logged out.
     private(set) var exitStatus: Int?
 
-    init(size: TerminalSize, language: CoreLanguage) {
+    init(size: TerminalSize) {
         self.size = size.sane
-        self.language = language
-        files = PracticeFiles(language: language)
+        files = PracticeFiles()
         editor.columns = self.size.columns
-        for line in ["ls", "cat notes.txt", "ping"] { editor.remember(line) }
+        for line in Self.before { editor.remember(line) }
     }
+
+    /// What somebody has typed here before, so that there is something to look at. The oldest first.
+    private static let before = [
+        "uname", "pwd", "ls -l", "cat pictures/sunset.txt", "cd logs", "cat server.log", "cd ~", "seq 1 300", "colors",
+        "top", "echo hello", "ls", "cat notes.txt", "ping",
+    ]
+
+    /// Everything that was typed, the oldest first.
+    var typed: [String] { editor.history }
 
     // MARK: From outside
 
     mutating func start() -> String {
-        let title = language("This is a practice server.", "Това е сървър за упражнение.")
-        let text = language(
-            "It lives inside your phone. Nothing here is real,\nnothing can break, nothing is sent anywhere.",
-            "Той живее в телефона ти. Нищо тук не е истинско,\nне може да се счупи и не се изпраща никъде.")
-        let hint = language("Type help to see what it can do.", "Напиши help, за да видиш какво може.")
+        let title = "This is a practice server."
+        let text = "It lives inside your phone. Nothing here is real,\nnothing can break, nothing is sent anywhere."
+        let hint = "Type help to see what it can do."
         return Self.lines("\u{1B}[1;33m\(title)\u{1B}[0m\n\(text)\n\(hint)\n\n") + newPrompt()
     }
 
@@ -261,7 +266,7 @@ struct PracticeShell {
         case "ping":
             program = .ping(sent: 0)
             nextTick = .milliseconds(300)
-            let hint = language("Stop it with ctrl and c.", "Спри го с ctrl и c.")
+            let hint = "Stop it with ctrl and c."
             return start + Self.lines("PING practice (127.0.0.1): 56 data bytes\n\(hint)\n")
         case "sleep":
             let seconds = min(max(arguments.first.flatMap { Double($0) } ?? 1, 0), 86400)
@@ -275,9 +280,7 @@ struct PracticeShell {
         case "exit", "logout":
             return start + logOut(status: arguments.first.flatMap { Int($0) } ?? 0, typed: "logout")
         default:
-            text = command + ": " + language(
-                "command not found.\nType help to see what this server can do.",
-                "няма такава команда.\nНапиши help, за да видиш командите тук.") + "\n"
+            text = "\(command): command not found.\nType help to see what this server can do.\n"
         }
         return start + Self.lines(text) + newPrompt()
     }
@@ -328,7 +331,7 @@ struct PracticeShell {
     private func read(_ path: String) -> String {
         switch files.node(at: PracticeFiles.resolve(path, from: folder)) {
         case nil: return missing("cat", path)
-        case .folder: return "cat: \(path): " + language("is a folder", "това е папка") + "\n"
+        case .folder: return "cat: \(path): is a folder\n"
         case .file(let text): return text + "\n"
         }
     }
@@ -341,7 +344,7 @@ struct PracticeShell {
     }
 
     private func missing(_ command: String, _ path: String) -> String {
-        "\(command): \(path): " + language("no such file or folder", "няма такъв файл или папка") + "\n"
+        "\(command): \(path): no such file or folder\n"
     }
 
     private func count(_ arguments: [String]) -> String {
@@ -354,11 +357,7 @@ struct PracticeShell {
     }
 
     private var colours: String {
-        let words = [
-            language("black", "черно"), language("red", "червено"), language("green", "зелено"),
-            language("yellow", "жълто"), language("blue", "синьо"), language("magenta", "лилаво"),
-            language("cyan", "небесно"), language("white", "бяло"),
-        ]
+        let words = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
         var out = ""
         for (index, word) in words.enumerated() {
             let pad = String(repeating: " ", count: max(1, 10 - word.count))
@@ -366,24 +365,23 @@ struct PracticeShell {
             out += "\u{1B}[4\(index)m      \u{1B}[0m\u{1B}[10\(index)m      \u{1B}[0m\n"
         }
         for step in 0..<36 { out += "\u{1B}[48;2;\(40 + step * 6);\(30 + step * 3);\(90 - step)m \u{1B}[0m" }
-        out += "\n\u{1B}[1m" + language("bold", "удебелено") + "\u{1B}[0m \u{1B}[3m" + language("italic", "наклонено")
-        out += "\u{1B}[0m \u{1B}[4m" + language("underlined", "подчертано") + "\u{1B}[0m \u{1B}[7m"
-        return out + language("reversed", "обърнато") + "\u{1B}[0m\n"
+        out += "\n\u{1B}[1mbold\u{1B}[0m \u{1B}[3mitalic\u{1B}[0m \u{1B}[4munderlined\u{1B}[0m"
+        return out + " \u{1B}[7mreversed\u{1B}[0m\n"
     }
 
     private var help: String {
         let rows: [(String, String)] = [
-            ("ls, cd, pwd", language("look around", "разгледай")),
-            ("cat notes.txt", language("read a file", "прочети файл")),
-            ("cat a + Tab", language("let Tab finish a long name", "Tab довършва дългото име")),
-            ("colors", language("all colours of the terminal", "всички цветове на терминала")),
-            ("ping", language("runs until ctrl and c", "върви, докато не натиснеш ctrl и c")),
-            ("sleep 100", language("waits, stop it the same way", "чака, спира се по същия начин")),
-            ("top", language("fills the screen, q ends it", "заема целия екран, q го спира")),
-            ("seq 1 300", language("many lines, for scrolling", "много редове, за превъртане")),
-            ("history", language("what was typed, or the arrow up", "писаното досега, или стрелка нагоре")),
-            ("clear", language("clean the screen", "изчисти екрана")),
-            ("exit", language("leave", "излез")),
+            ("ls, cd, pwd", "look around"),
+            ("cat notes.txt", "read a file"),
+            ("cat a + Tab", "let Tab finish a long name"),
+            ("colors", "all colours of the terminal"),
+            ("ping", "runs until ctrl and c"),
+            ("sleep 100", "waits, stop it the same way"),
+            ("top", "fills the screen, q ends it"),
+            ("seq 1 300", "many lines, for scrolling"),
+            ("history", "what was typed, or the arrow up"),
+            ("clear", "clean the screen"),
+            ("exit", "leave"),
         ]
         return rows.map { command, meaning in
             "  \u{1B}[1;36m\(command)\u{1B}[0m\(String(repeating: " ", count: max(1, 16 - command.count)))\(meaning)\n"
@@ -407,7 +405,7 @@ struct PracticeShell {
         func row(_ text: String) -> String {
             String(text.prefix(size.columns)) + String(repeating: " ", count: max(0, size.columns - text.count))
         }
-        let title = language("practice top, arrows move, q ends", "упражнение top, стрелките местят, q спира")
+        let title = "practice top, arrows move, q ends"
         var out = "\u{1B}[H\u{1B}[1;33m\(row(title))\u{1B}[0m\r\n\u{1B}[7m\(row("  PID   CPU%  COMMAND"))\u{1B}[0m"
         let first = max(0, selected - max(0, size.rows - 3))
         for (index, process) in Self.processes.enumerated().dropFirst(first).prefix(max(0, size.rows - 2)) {
