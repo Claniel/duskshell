@@ -28,6 +28,17 @@ struct RootView: View {
             content(of: sheet).preferredColorScheme(.dark)
         }
         .onChange(of: manager.current == nil) { pull = 0 }
+        #if DEBUG
+            .overlay(alignment: .top) {
+                if AppInfo.isTested {
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Text(verbatim: manager.trace).font(.system(size: 1)).lineLimit(1).frame(width: 40, height: 1).opacity(0.02)
+                            .accessibilityIdentifier("trace")
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+        #endif
         // Locked from the first moment, not only when the app is in front.
         .onAppear { if Cover.shared.isLocked { Cover.shared.show() } }
     }

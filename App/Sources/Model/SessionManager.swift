@@ -212,6 +212,19 @@ final class SessionManager {
         }
     }
 
+    #if DEBUG
+        /// For the tests: what the app believes, and what is really on the screen.
+        var trace: String {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            let above = scenes.flatMap(\.windows).compactMap { window -> String? in
+                guard let shown = window.rootViewController?.presentedViewController else { return nil }
+                return "\(type(of: shown)) going \(shown.isBeingDismissed) coming \(shown.isBeingPresented)".replacingOccurrences(of: "_", with: "")
+            }
+            return "sheet \(sheet?.id.prefix(9) ?? "none"), holds \(holdsQuestions), wanted \(wanted?.id.prefix(6) ?? "none"), above \(above), state \(scenes.map(\.activationState.rawValue)), sessions "
+                + sessions.map { "\(String(describing: $0.phase).prefix(12)) \($0.seen.joined(separator: " "))" }.joined(separator: "; ")
+        }
+    #endif
+
     // MARK: Background
 
     /// iOS lets an app go on for about half a minute.

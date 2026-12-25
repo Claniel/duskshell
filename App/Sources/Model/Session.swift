@@ -185,7 +185,14 @@ final class Session: Identifiable {
         }
     }
 
+    #if DEBUG
+        @ObservationIgnored private(set) var seen: [String] = []
+    #endif
+
     private func take(_ event: ConnectionEvent) {
+        #if DEBUG
+            seen.append(String(String(describing: event).prefix(8)))
+        #endif
         switch event {
         case .connecting:
             break

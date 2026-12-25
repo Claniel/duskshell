@@ -398,7 +398,9 @@ final class B_ServerTests: PhoneTest {
             let begin = Date()
             if !find("hostkey.cancel").waitForExistence(timeout: 12) {
                 picture("80-no-question")
-                XCTFail("round \(round): no question")
+                let first = find("trace").label
+                sleep(24)
+                XCTFail("round \(round): no question. \(first) ||| 24 seconds later: \(find("trace").label)")
             }
             times.append(Date().timeIntervalSince(begin))
             tap("hostkey.cancel")
