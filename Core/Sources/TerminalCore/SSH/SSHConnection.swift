@@ -75,7 +75,8 @@ public final class SSHConnection: TerminalConnection {
         switch reply {
         case .text(let bytes): return ShellHistory.read(bytes)
         case .notAllowed: return .notAllowed
-        case .noAnswer: return .noAnswer
+        // The newest ones come last, so a part of it would show old ones as if they were new.
+        case .cut, .noAnswer: return .noAnswer
         }
     }
 

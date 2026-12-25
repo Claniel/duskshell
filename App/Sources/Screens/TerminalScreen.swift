@@ -8,8 +8,7 @@ struct TerminalScreen: View {
     let session: Session
     @Binding var pull: CGFloat
     @State private var mode = GroundMode.typing
-    @State private var showsHint = false
-    @Environment(SessionManager.self) private var manager
+    @State private var note = FirstNote()
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
@@ -17,8 +16,8 @@ struct TerminalScreen: View {
             TerminalArea(session: session, mode: $mode, pull: $pull)
                 // Down to the very edge, also behind the keyboard. It finds the upper edge of the keyboard itself.
                 .ignoresSafeArea(edges: [.bottom, .horizontal])
-            PillBar(session: session, onUse: { hideHint() })
-            if showsHint { hint }
+            PillBar(session: session, note: note)
+            FirstNoteView(note: note)
         }
         .environment(\.look, settings.look)
         .background(settings.look.ground.color.ignoresSafeArea())
@@ -35,7 +34,7 @@ struct TerminalScreen: View {
         }
         .onChange(of: keepsAwake, initial: true) { UIApplication.shared.isIdleTimerDisabled = keepsAwake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-        .task { await showHintOnce() }
+        .task { await note.showOnce() }
     }
 
     private var keepsAwake: Bool { settings.staysAwake && session.phase == .open }
@@ -44,26 +43,57 @@ struct TerminalScreen: View {
         let lines = session.pasteToConfirm.map(Pasting.lines(in:)) ?? 0
         return lines == 1 ? T("Paste this line?") : T("Paste %d lines?", lines)
     }
+}
 
-    // MARK: The first time
+/// What the small bars are for, said the first time. It knows by itself whether it is shown: if the bars heard of it,
+/// they would be drawn anew while a finger lies on them, and iOS 17 then does not open the menu.
+@MainActor @Observable
+final class FirstNote {
+    private(set) var isShown = false
 
-    private var hint: some View {
+    func showOnce() async {
+        guard !AppSettings.shared.knowsPills else { return }
+        try? await Task.sleep(for: .seconds(1.2))
+        // Somebody may have found the bars meanwhile.
+        guard !Task.isCancelled, !AppSettings.shared.knowsPills else { return }
+        withAnimation(Animation.quiet) { isShown = true }
+        try? await Task.sleep(for: .seconds(9))
+        guard !Task.isCancelled else { return }
+        leave()
+    }
+
+    func leave() {
+        if !AppSettings.shared.knowsPills { AppSettings.shared.knowsPills = true }
+        guard isShown else { return }
+        withAnimation(Animation.quiet) { isShown = false }
+    }
+}
+
+private struct FirstNoteView: View {
+    let note: FirstNote
+    @Environment(\.look) private var look
+
+    var body: some View {
+        if note.isShown { words }
+    }
+
+    private var words: some View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(T("Tap here for the menu and all servers")).font(.subheadline.weight(.semibold))
                 Text(T("Swipe here for the next terminal")).font(.subheadline)
             }
             .fixedSize(horizontal: false, vertical: true)
-            Button { hideHint() } label: {
+            Button { note.leave() } label: {
                 Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).frame(width: 34, height: 34).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(T("Close"))
         }
-        .foregroundStyle(settings.look.onAccent.color)
+        .foregroundStyle(look.onAccent.color)
         .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 9)
         .background(alignment: .top) {
-            let ground = settings.look.accent.color
+            let ground = look.accent.color
             ZStack(alignment: .top) {
                 RoundedRectangle(cornerRadius: 14, style: .continuous).fill(ground)
                 RoundedRectangle(cornerRadius: 3).fill(ground).frame(width: 14, height: 14).rotationEffect(.degrees(45)).offset(y: -5)
@@ -74,24 +104,6 @@ struct TerminalScreen: View {
         .padding(.horizontal, 16)
         .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
         .accessibilityIdentifier("hint")
-    }
-
-    private func showHintOnce() async {
-        guard !settings.knowsPills else { return }
-        try? await Task.sleep(for: .seconds(1.2))
-        guard !Task.isCancelled else { return }
-        withAnimation(Animation.quiet) { showsHint = true }
-        try? await Task.sleep(for: .seconds(9))
-        guard !Task.isCancelled, showsHint else { return }
-        // Without having been used it comes once more next time, but not for ever.
-        withAnimation(Animation.quiet) { showsHint = false }
-        settings.knowsPills = true
-    }
-
-    private func hideHint() {
-        guard showsHint || !settings.knowsPills else { return }
-        settings.knowsPills = true
-        withAnimation(Animation.quiet) { showsHint = false }
     }
 }
 
@@ -108,7 +120,7 @@ struct PillBar: View {
     }
 
     let session: Session
-    var onUse: () -> Void = {}
+    let note: FirstNote
     @Environment(SessionManager.self) private var manager
     @Environment(\.look) private var look
     /// Read so that turning the phone draws it anew.
@@ -136,11 +148,11 @@ struct PillBar: View {
         .simultaneousGesture(
             DragGesture(minimumDistance: 20).onEnded { drag in
                 guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
-                onUse()
+                note.leave()
                 manager.step(drag.translation.width < 0 ? 1 : -1)
             })
         // The menu opens while the finger is still down and no tap is told any more, so the touch itself has to do.
-        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in onUse() })
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in note.leave() })
         .accessibilityLabel(session.title)
         .accessibilityHint(T("Menu, and all open terminals"))
         .accessibilityAdjustableAction { manager.step($0 == .increment ? 1 : -1) }
@@ -157,7 +169,7 @@ struct PillBar: View {
     @ViewBuilder private var items: some View {
         Section(session.saved.map { "\(session.title), \($0.address)" } ?? session.title) {
             Button { manager.showLists() } label: { Label(T("All servers"), systemImage: "chevron.left") }
-                .onAppear(perform: onUse)
+                .onAppear { note.leave() }
             Button { manager.openAnother(like: session) } label: { Label(T("One more terminal here"), systemImage: "plus") }
         }
         let others = manager.open.filter { $0.id != session.id }

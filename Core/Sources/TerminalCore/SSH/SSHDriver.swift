@@ -59,6 +59,8 @@ final class SSHDriver {
     /// What the server printed for a question of our own, or why it did not.
     enum Reply: Sendable {
         case text([UInt8])
+        /// It stopped in the middle, and only the beginning is there.
+        case cut([UInt8])
         case notAllowed
         case noAnswer
     }
@@ -419,7 +421,11 @@ final class SSHDriver {
         let username = settings.server.username
         openChannel(handler: { [weak self] in Probe(KeepWorkRunning.question, most: 4096) { [weak self] reply in
             guard let self, self.phase == .opening else { return }
-            let output = if case .text(let bytes) = reply { String(decoding: bytes, as: UTF8.self) } else { "" }
+            let output =
+                switch reply {
+                case .text(let bytes), .cut(let bytes): String(decoding: bytes, as: UTF8.self)
+                case .notAllowed, .noAnswer: ""
+                }
             switch KeepWorkRunning.read(output, username: username) {
             case .tmux(let major, let minor):
                 self.openShell(
@@ -683,6 +689,9 @@ private final class Probe: ChannelInboundHandler {
     private var output: [UInt8] = []
     private var isRefused = false
     private var clock: Scheduled<Void>?
+    /// Something has come since the clock was looked at last.
+    private var isMoving = false
+    private var patience = 10
 
     init(_ command: String, most: Int, _ done: @escaping (SSHDriver.Reply) -> Void) {
         self.command = command
@@ -693,10 +702,19 @@ private final class Probe: ChannelInboundHandler {
     func channelActive(context: ChannelHandlerContext) {
         let request = SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true)
         context.triggerUserOutboundEvent(request, promise: nil)
-        clock = context.eventLoop.assumeIsolated().scheduleTask(in: .seconds(8)) { [weak self] in
-            self?.finish(context, .noAnswer)
-        }
+        wait(.seconds(8), context)
         context.read()
+    }
+
+    /// A slow network may take its time, as long as something still comes.
+    private func wait(_ time: TimeAmount, _ context: ChannelHandlerContext) {
+        clock = context.eventLoop.assumeIsolated().scheduleTask(in: time) { [weak self] in
+            guard let self else { return }
+            guard isMoving, patience > 0 else { return finish(context, .noAnswer) }
+            isMoving = false
+            patience -= 1
+            wait(.seconds(4), context)
+        }
     }
 
     func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
@@ -710,6 +728,7 @@ private final class Probe: ChannelInboundHandler {
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let data = unwrapInboundIn(data)
         guard data.type == .channel, case .byteBuffer(let buffer) = data.data else { return }
+        isMoving = true
         // Only the end counts, whatever a .bashrc prints before it.
         output.append(contentsOf: buffer.readableBytesView)
         if output.count > most * 2 { output.removeFirst(output.count - most) }
@@ -729,8 +748,7 @@ private final class Probe: ChannelInboundHandler {
         self.done = nil
         clock?.cancel()
         context.close(promise: nil)
-        // Without an answer in time, what has come so far may be enough.
-        if case .noAnswer = reply, !output.isEmpty { done(.text(output)) } else { done(reply) }
+        if case .noAnswer = reply, !output.isEmpty { done(.cut(output)) } else { done(reply) }
         output = []
     }
 }
