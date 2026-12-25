@@ -176,19 +176,21 @@ extension View {
         listStyle(.plain)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
-            .modifier(Middle())
+            .modifier(Middle(otherwise: 0))
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: FloatingBar.room) }
             .background(Color.night.ignoresSafeArea())
     }
 }
 
 /// Keeps a list as wide as a hand can reach, the whole screen still scrolls.
-private struct Middle: ViewModifier {
+struct Middle: ViewModifier {
+    /// The margins on a narrow screen. nil: what iOS takes.
+    var otherwise: CGFloat?
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .contentMargins(.horizontal, max(0, (width - 680) / 2), for: .scrollContent)
+            .contentMargins(.horizontal, width > 720 ? (width - 680) / 2 : otherwise, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }

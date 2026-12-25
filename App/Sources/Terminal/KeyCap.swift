@@ -171,6 +171,8 @@ final class PasteCap: UIView {
         let new = UIPasteControl(configuration: options)
         new.target = target
         new.accessibilityIdentifier = identifier
+        // With very big letters its sign would not fit, and iOS then draws an empty square.
+        new.maximumContentSizeCategory = .large
         addSubview(new)
         control = new
         setNeedsLayout()
@@ -178,10 +180,19 @@ final class PasteCap: UIView {
 
     var gap = UIEdgeInsets(top: 6, left: 1.5, bottom: 6, right: 1.5) { didSet { setNeedsLayout() } }
     static let width: CGFloat = 46
+    private static let least = CGSize(width: 38, height: 34)
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        control?.frame = bounds.inset(by: gap)
+        guard let control else { return }
+        // The same empty square comes when the key is too small. So it stays big enough and is only drawn smaller.
+        let room = bounds.inset(by: gap)
+        let scale = min(1, room.width / Self.least.width, room.height / Self.least.height)
+        guard scale > 0 else { return }
+        control.transform = .identity
+        control.bounds.size = CGSize(width: room.width / scale, height: room.height / scale)
+        control.center = CGPoint(x: room.midX, y: room.midY)
+        control.transform = CGAffineTransform(scaleX: scale, y: scale)
     }
 }
 

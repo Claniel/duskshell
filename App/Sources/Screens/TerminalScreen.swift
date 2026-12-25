@@ -71,7 +71,7 @@ struct TerminalScreen: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.top, PillBar.height + 6)
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 16)
         .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
         .accessibilityIdentifier("hint")
     }
@@ -89,6 +89,7 @@ struct TerminalScreen: View {
     }
 
     private func hideHint() {
+        guard showsHint || !settings.knowsPills else { return }
         settings.knowsPills = true
         withAnimation(Animation.quiet) { showsHint = false }
     }
@@ -138,7 +139,8 @@ struct PillBar: View {
                 onUse()
                 manager.step(drag.translation.width < 0 ? 1 : -1)
             })
-        .simultaneousGesture(TapGesture().onEnded(onUse))
+        // The menu opens while the finger is still down and no tap is told any more, so the touch itself has to do.
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in onUse() })
         .accessibilityLabel(session.title)
         .accessibilityHint(T("Menu, and all open terminals"))
         .accessibilityAdjustableAction { manager.step($0 == .increment ? 1 : -1) }
@@ -155,6 +157,7 @@ struct PillBar: View {
     @ViewBuilder private var items: some View {
         Section(session.saved.map { "\(session.title), \($0.address)" } ?? session.title) {
             Button { manager.showLists() } label: { Label(T("All servers"), systemImage: "chevron.left") }
+                .onAppear(perform: onUse)
             Button { manager.openAnother(like: session) } label: { Label(T("One more terminal here"), systemImage: "plus") }
         }
         let others = manager.open.filter { $0.id != session.id }

@@ -331,8 +331,12 @@ final class A_PracticeTests: PhoneTest {
         wait("the letters did not grow") { columns < before }
         tap("letters.smaller")
         tap("letters.smaller")
-        for name in ["tokyoNight", "flexokiLight", "gruvboxDark", "green", "solarizedLight"] {
+        for name in ["tokyoNight", "flexokiLight", "gruvboxDark", "green"] {
             choose(name)
+            picture("67-theme-\(name)")
+        }
+        for name in ["solarizedLight"] {
+            choose(name, above: true)
             picture("67-theme-\(name)")
         }
         tap("keys.panel")
@@ -354,9 +358,13 @@ final class A_PracticeTests: PhoneTest {
     /// The number of columns that fit, without asking the server.
     private var columns: Int { Int(terminal.frame.width / cell.width) }
 
-    private func choose(_ theme: String) {
+    /// What is far away does not exist, so the test has to know in which direction to look.
+    private func choose(_ theme: String, above: Bool = false) {
         let one = find("theme.\(theme)")
         let limit = app.frame.maxY - 60
+        if above {
+            for _ in 0..<12 where !one.exists { drag(110) }
+        }
         for _ in 0..<12 where !one.exists || one.frame.maxY > limit { drag(-110) }
         for _ in 0..<12 where one.frame.minY < find("tab.themes").frame.maxY + 4 { drag(110) }
         one.tap()
@@ -379,8 +387,8 @@ final class A_PracticeTests: PhoneTest {
         type("echo this-is-one\n")
         tap("pills")
         XCTAssertTrue(app.buttons["All servers"].firstMatch.waitForExistence(timeout: 5))
+        wait("the note stays although it was understood", within: 2) { !find("hint").exists }
         picture("71-menu")
-        XCTAssertFalse(find("hint").exists, "the note stays although it was understood")
         app.buttons["One more terminal here"].firstMatch.tap()
         wait("no second terminal") { find("pills").label == "Practice 2" }
         see("$")

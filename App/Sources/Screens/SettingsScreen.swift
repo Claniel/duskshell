@@ -6,6 +6,7 @@ extension View {
     /// What all lists and forms on the sky share.
     func screenLook(_ title: String) -> some View {
         scrollContentBackground(.hidden)
+            .modifier(Middle())
             .background(Color.night.ignoresSafeArea())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

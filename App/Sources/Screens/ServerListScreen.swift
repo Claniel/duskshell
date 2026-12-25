@@ -154,14 +154,15 @@ struct Card<Tile: View, Items: View>: View {
     var identifier: String?
     let onTap: () -> Void
     @ViewBuilder var menu: Items
+    @Environment(\.dynamicTypeSize) private var letters
 
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 11) {
                 tile
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(name).font(.headline).foregroundStyle(Color.moon).lineLimit(2)
-                    second.lineLimit(note.isEmpty ? 1 : 2)
+                    Text(name).font(.headline).foregroundStyle(Color.moon).lineLimit(letters.isAccessibilitySize ? nil : 2)
+                    second.lineLimit(letters.isAccessibilitySize ? nil : note.isEmpty ? 1 : 2)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 40)
