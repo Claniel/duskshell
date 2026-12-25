@@ -52,6 +52,8 @@ final class SessionManager {
     /// How big a terminal was last time, so that a new one starts with the right number of rows.
     @ObservationIgnored var area = CGSize.zero
     @ObservationIgnored private var goodbye = UIBackgroundTaskIdentifier.invalid
+    private var isHeldBack = false
+    @ObservationIgnored private var lookAgain: Task<Void, Never>?
     @ObservationIgnored private let network = NWPathMonitor()
     @ObservationIgnored private var hadNetwork = true
 
@@ -160,12 +162,37 @@ final class SessionManager {
     // MARK: Sheets
 
     var sheet: Sheet? {
+        if isHeldBack { return nil }
         if let wanted { return wanted }
         for session in sessions {
             if case .asking(let question) = session.phase { return .question(session, question) }
             if let proof = session.proof { return .proof(proof) }
         }
         return nil
+    }
+
+    /// When a sheet comes right after another one, iOS now and then does not show it, and SwiftUI believes that it is
+    /// there. Somebody would wait for "Connecting…" for ever. So it is looked at, and if nothing is there it is taken
+    /// back for a moment and comes again.
+    func sheetHasChanged() {
+        guard !isHeldBack else { return }
+        lookAgain?.cancel()
+        guard sheet != nil else { return }
+        lookAgain = Task {
+            repeat {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, sheet != nil else { return }
+            } while UIApplication.shared.applicationState != .active
+            guard !Self.isSomethingPresented else { return }
+            isHeldBack = true
+            try? await Task.sleep(for: .milliseconds(80))
+            isHeldBack = false
+        }
+    }
+
+    private static var isSomethingPresented: Bool {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            .contains { $0.rootViewController?.presentedViewController != nil }
     }
 
     /// Pushed down by a finger, or answered.

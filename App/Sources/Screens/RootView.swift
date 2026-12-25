@@ -27,6 +27,7 @@ struct RootView: View {
         .sheet(item: sheet, onDismiss: manager.sheetIsGone) { sheet in
             content(of: sheet).preferredColorScheme(.dark)
         }
+        .onChange(of: manager.sheet?.id) { manager.sheetHasChanged() }
         .onChange(of: manager.current == nil) { pull = 0 }
         // Locked from the first moment, not only when the app is in front.
         .onAppear { if Cover.shared.isLocked { Cover.shared.show() } }

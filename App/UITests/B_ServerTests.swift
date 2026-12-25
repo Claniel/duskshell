@@ -387,4 +387,30 @@ final class B_ServerTests: PhoneTest {
         XCTAssertFalse(screen.contains(password), "the password stands on the screen")
         picture("39-password-typed")
     }
+
+    /// The question about the fingerprint follows another sheet, and once it did not come. How long it takes is written down.
+    func testA_QuestionAfterSheet() {
+        start()
+        addServer(name: "Web", password: password)
+        tap("form.connect")
+        var times: [Double] = []
+        for round in 1...16 {
+            let begin = Date()
+            XCTAssertTrue(find("hostkey.cancel").waitForExistence(timeout: 12), "round \(round): no question")
+            times.append(Date().timeIntervalSince(begin))
+            tap("hostkey.cancel")
+            card("Web", says: "Not logged in")
+            tap("server.Web")
+            if round % 2 == 0 {
+                tap("state.again")
+            } else {
+                tap("state.close")
+                card("Web", says: "dusktest")
+                tap("more.Web")
+                app.buttons["Change"].firstMatch.tap()
+                tap("form.connect")
+            }
+        }
+        print("rows: the question came after \(times.map { String(format: "%.1f", $0) }.joined(separator: " ")) seconds")
+    }
 }
