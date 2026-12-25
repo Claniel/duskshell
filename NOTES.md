@@ -93,6 +93,7 @@ Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ip
 | 51756175916 | 4943668 | pad, middle, all tests | pad: 26 of 26. middle: 25 of 26, once a swipe from the edge right after a small one was not seen, so it moved to the window |
 | 51763021010 | cb09e5b | middle, small, all tests, ipa | middle: 26 of 26. small: 25 of 26, the question about the fingerprint did not come within 10 seconds. ipa: built. old got no Mac |
 | 51768926923, 51774082505, 51777173957, 51782748531 | 9969082 to 4dcfbe1 | only that question, 16 or 20 times, with a look at both ends | it always comes, but the `sshd` on an overloaded Mac needs up to half a minute to start. Nothing to change in the app, the helpers for this are gone again |
+| 51786542251 | 4ac4389 | old (iOS 18), pad, all tests, ipa | old: 26 of 26. pad: 26 of 26. ipa: built. small got no Mac |
 
 ### Later
 - On iOS 17 a key that was just made has no check mark in the list of keys. It is chosen all the same.

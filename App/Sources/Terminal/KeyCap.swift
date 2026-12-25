@@ -181,8 +181,8 @@ final class PasteCap: UIView {
     var gap = UIEdgeInsets(top: 6, left: 1.5, bottom: 6, right: 1.5) { didSet { setNeedsLayout() } }
     static let width: CGFloat = 46
     private static let least = CGSize(width: 38, height: 34)
-    /// Before iOS 26 its sign is half as big again as those of the other keys.
-    private static let ownScale: CGFloat = if #available(iOS 26, *) { 1 } else { 0.68 }
+    /// On iOS 17 its sign is half as big again as those of the other keys.
+    private static let ownScale: CGFloat = if #available(iOS 18, *) { 1 } else { 0.68 }
 
     override func layoutSubviews() {
         super.layoutSubviews()
