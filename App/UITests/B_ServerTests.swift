@@ -394,14 +394,17 @@ final class B_ServerTests: PhoneTest {
         addServer(name: "Web", password: password)
         tap("form.connect")
         var times: [Double] = []
-        for round in 1...16 {
+        for round in 1...20 {
             let begin = Date()
-            XCTAssertTrue(find("hostkey.cancel").waitForExistence(timeout: 12), "round \(round): no question")
+            if !find("hostkey.cancel").waitForExistence(timeout: 12) {
+                picture("80-no-question")
+                XCTFail("round \(round): no question")
+            }
             times.append(Date().timeIntervalSince(begin))
             tap("hostkey.cancel")
             card("Web", says: "Not logged in")
             tap("server.Web")
-            if round % 2 == 0 {
+            if round % 4 == 0 {
                 tap("state.again")
             } else {
                 tap("state.close")
