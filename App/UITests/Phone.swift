@@ -17,6 +17,8 @@ class PhoneTest: XCTestCase {
     func start(empty: Bool = true, language: String = "en", hint: Bool = false, more: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = (hint ? [] : ["-knowsPills", "<true/>"]) + ["-ui-test", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "bg" ? "bg_BG" : "en_US"] + (empty ? ["-empty"] : []) + more
+        // On iOS 17 the tool that reads the screen writes so much into the log that it brings the app down, see NOTES.md.
+        app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
         app.launch()
     }
 

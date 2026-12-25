@@ -45,8 +45,8 @@ struct TerminalScreen: View {
     }
 }
 
-/// What the small bars are for, said the first time. It knows by itself whether it is shown: if the bars heard of it,
-/// they would be drawn anew while a finger lies on them, and iOS 17 then does not open the menu.
+/// What the small bars are for, said the first time. The bars only tell it to leave, so they are not drawn anew while a
+/// finger lies on them.
 @MainActor @Observable
 final class FirstNote {
     private(set) var isShown = false
@@ -84,6 +84,7 @@ private struct FirstNoteView: View {
                 Text(T("Swipe here for the next terminal")).font(.subheadline)
             }
             .fixedSize(horizontal: false, vertical: true)
+            .allowsHitTesting(false)
             Button { note.leave() } label: {
                 Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).frame(width: 34, height: 34).contentShape(Rectangle())
             }
@@ -98,6 +99,8 @@ private struct FirstNoteView: View {
                 RoundedRectangle(cornerRadius: 14, style: .continuous).fill(ground)
                 RoundedRectangle(cornerRadius: 3).fill(ground).frame(width: 14, height: 14).rotationEffect(.degrees(45)).offset(y: -5)
             }
+            // Its tip lies on the bars. A finger that does what the words say has to reach them.
+            .allowsHitTesting(false)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.top, PillBar.height + 6)

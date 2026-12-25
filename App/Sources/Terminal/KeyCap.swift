@@ -181,13 +181,15 @@ final class PasteCap: UIView {
     var gap = UIEdgeInsets(top: 6, left: 1.5, bottom: 6, right: 1.5) { didSet { setNeedsLayout() } }
     static let width: CGFloat = 46
     private static let least = CGSize(width: 38, height: 34)
+    /// Before iOS 26 its sign is half as big again as those of the other keys.
+    private static let ownScale: CGFloat = if #available(iOS 26, *) { 1 } else { 0.68 }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let control else { return }
         // The same empty square comes when the key is too small. So it stays big enough and is only drawn smaller.
         let room = bounds.inset(by: gap)
-        let scale = min(1, room.width / Self.least.width, room.height / Self.least.height)
+        let scale = min(Self.ownScale, room.width / Self.least.width, room.height / Self.least.height)
         guard scale > 0 else { return }
         control.transform = .identity
         control.bounds.size = CGSize(width: room.width / scale, height: room.height / scale)

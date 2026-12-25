@@ -81,6 +81,10 @@ final class C_ScreenTests: PhoneTest {
         start(more: ["-many"])
         XCTAssertTrue(find("search").waitForExistence(timeout: 8))
         picture("55-many-servers")
+        app.swipeUp()
+        picture("57-many-scrolled")
+        app.swipeDown()
+        app.swipeDown()
         tap("search")
         type("EXAMPLE ina")
         wait("the search finds the wrong ones") {

@@ -63,6 +63,16 @@ struct ListScreens: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .top) {
+            if manager.place != .settings || pages.isEmpty {
+                // Nothing scrolls through the clock.
+                VStack(spacing: 0) {
+                    Color.night.frame(height: 1).background(Color.night, ignoresSafeAreaEdges: .top)
+                    LinearGradient(colors: [.night, .night.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10)
+                }
+                .allowsHitTesting(false)
+            }
+        }
         .overlay {
             if manager.place != .settings || pages.isEmpty {
                 // The cards fade away below the bar instead of being cut.
