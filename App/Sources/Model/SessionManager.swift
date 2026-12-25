@@ -123,7 +123,7 @@ final class SessionManager {
         let keyboard = AppSettings.shared.keyboardRoom.height(width: size.width, window: size.height, bottom: inset.bottom)
         return CGSize(
             width: size.width - inset.left - inset.right - 10,
-            height: max(size.height - inset.top - PillBar.height - keyboard - KeyRowView.height - 3, 80))
+            height: max(size.height - inset.top - PillBar.height + PillBar.rise - keyboard - KeyRowView.height - 3, 80))
     }
 
     func show(_ session: Session) {

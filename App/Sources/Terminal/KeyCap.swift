@@ -61,15 +61,15 @@ final class KeyCap: UIControl {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     /// How much smaller it is drawn than it can be hit.
-    var gap = UIEdgeInsets(top: 6, left: 1.5, bottom: 6, right: 1.5) { didSet { setNeedsLayout() } }
+    var gap = UIEdgeInsets(top: 6, left: 1, bottom: 6, right: 1) { didSet { setNeedsLayout() } }
 
-    /// In the row.
-    var wantedWidth: CGFloat { max(name.intrinsicContentSize.width + 11, 28) + gap.left + gap.right }
+    /// In the row. So narrow that everything up to ^C can be seen on a phone in one hand; what is left over is shared.
+    var wantedWidth: CGFloat { max(name.intrinsicContentSize.width + 8, 24.5) + gap.left + gap.right }
 
     private static func letterSize(_ key: KeyID, _ style: Style) -> CGFloat {
         let count = key.label.count
         switch style {
-        case .letter: return count == 1 ? 17 : 14.5
+        case .letter: return count == 1 ? 16.5 : 14
         case .box: return count == 1 ? 15.5 : count == 2 ? 14 : 12.5
         }
     }

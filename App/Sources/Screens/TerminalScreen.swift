@@ -98,11 +98,20 @@ struct TerminalScreen: View {
 /// good deal.
 struct PillBar: View {
     static let height: CGFloat = 16
+    /// Below the camera of the newer phones the system leaves more room than the clock needs. Eight points of it make
+    /// half a row of text.
+    @MainActor static var rise: CGFloat {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first
+        return (window?.safeAreaInsets.top ?? 0) > 50 ? 8 : 0
+    }
 
     let session: Session
     var onUse: () -> Void = {}
     @Environment(SessionManager.self) private var manager
     @Environment(\.look) private var look
+    /// Read so that turning the phone draws it anew.
+    @Environment(\.verticalSizeClass) private var turned
 
     var body: some View {
         Menu { items } label: {
@@ -134,6 +143,7 @@ struct PillBar: View {
         .accessibilityHint(T("Menu, and all open terminals"))
         .accessibilityAdjustableAction { manager.step($0 == .increment ? 1 : -1) }
         .accessibilityIdentifier("pills")
+        .padding(.top, turned == .compact ? 0 : -Self.rise)
     }
 
     /// A terminal that is still being connected for the first time belongs here too, as long as one looks at it.

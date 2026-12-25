@@ -68,6 +68,12 @@ final class KeyStrip: UIScrollView {
     }
 
     /// The last key that can be seen is a whole one: the keys before it take what is left.
+    /// Whether the key that pastes can be seen without swiping, when the row is so wide.
+    func showsPaste(in width: CGFloat) -> Bool {
+        guard let index = all.firstIndex(where: { $0 is PasteCap }) else { return false }
+        return all[...index].map { ($0 as? KeyCap)?.wantedWidth ?? PasteCap.width }.reduce(0, +) <= width
+    }
+
     private static func stretch(_ widths: [CGFloat], _ room: CGFloat) -> CGFloat {
         var sum: CGFloat = 0, count = 0
         for width in widths {
@@ -153,7 +159,6 @@ final class KeyRowView: UIView {
         didSet {
             guard offersPaste != oldValue else { return }
             UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2) {
-                self.paste.alpha = self.offersPaste ? 1 : 0
                 self.setNeedsLayout()
                 self.layoutIfNeeded()
             }
@@ -183,12 +188,15 @@ final class KeyRowView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let area = bounds.inset(by: UIEdgeInsets(top: 0, left: max(safeAreaInsets.left, 4), bottom: 0, right: max(safeAreaInsets.right, 4)))
-        let button: CGFloat = 42
+        let button: CGFloat = 40
         hideButton.frame = CGRect(x: area.maxX - button, y: 0, width: button, height: bounds.height)
         panelButton.frame = CGRect(x: hideButton.frame.minX - button, y: 0, width: button, height: bounds.height)
-        let pasteWidth: CGFloat = offersPaste ? 42 : 0
-        paste.frame = CGRect(x: panelButton.frame.minX - 42, y: 0, width: 42, height: bounds.height)
-        strip.frame = CGRect(x: area.minX, y: 0, width: panelButton.frame.minX - pasteWidth - area.minX - 2, height: bounds.height)
+        let room = panelButton.frame.minX - area.minX - 1
+        // On a wide screen the row has that key already.
+        let hasPaste = offersPaste && !strip.showsPaste(in: room)
+        paste.alpha = hasPaste ? 1 : 0
+        paste.frame = CGRect(x: panelButton.frame.minX - button, y: 0, width: button, height: bounds.height)
+        strip.frame = CGRect(x: area.minX, y: 0, width: room - (hasPaste ? button : 0), height: bounds.height)
     }
 
     func show(control: StickyKey, alt: StickyKey) { strip.caps.show(control: control, alt: alt) }
@@ -305,6 +313,8 @@ final class KeyGridView: UIScrollView {
         let half = (width - between) / 2
         arrange.frame = CGRect(x: left, y: y, width: half, height: height)
         password.frame = CGRect(x: left + half + between, y: y, width: half, height: height)
+        // After turning the phone the words would stay where the middle was before.
+        for button in [arrange, password] { button.setNeedsLayout() }
         y += height + space + (isWide ? 0 : 1)
 
         // The gaps belong to the keys, so that no tap falls between them.

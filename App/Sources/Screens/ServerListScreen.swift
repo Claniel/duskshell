@@ -161,7 +161,7 @@ struct Card<Tile: View, Items: View>: View {
                 tile
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name).font(.headline).foregroundStyle(Color.moon).lineLimit(2)
-                    second.lineLimit(1)
+                    second.lineLimit(note.isEmpty ? 1 : 2)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 40)
@@ -244,7 +244,7 @@ struct SearchField: View {
                 .tint(look.accent.color)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
-                .submitLabel(.done)
+                .submitLabel(.return)
                 .focused(isFocused)
                 .accessibilityLabel(prompt)
                 .accessibilityIdentifier("search")

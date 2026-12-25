@@ -58,8 +58,8 @@ final class AppSettings {
     @ObservationIgnored var keyboardRoom: KeyboardRoom {
         didSet { if keyboardRoom != oldValue { store.set(keyboardRoom.stored, forKey: "keyboardRoom") } }
     }
-    /// The state of the clipboard that has been pasted already.
-    @ObservationIgnored var pastedCount: Int { didSet { store.set(pastedCount, forKey: "pastedCount") } }
+    /// The state of the clipboard when the app was left, or when it was pasted. nil: never seen.
+    @ObservationIgnored var knownClipboard: Int? { didSet { store.set(knownClipboard, forKey: "knownClipboard") } }
 
     @ObservationIgnored private let store: UserDefaults
 
@@ -81,7 +81,7 @@ final class AppSettings {
         look = theme.look
         knowsPills = value("knowsPills", false)
         keyboardRoom = KeyboardRoom(stored: value("keyboardRoom", ""))
-        pastedCount = value("pastedCount", -1)
+        knownClipboard = store.object(forKey: "knownClipboard") as? Int
     }
 
     func changeLetters(by step: Double) {

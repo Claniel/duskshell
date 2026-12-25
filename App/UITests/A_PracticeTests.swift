@@ -331,7 +331,7 @@ final class A_PracticeTests: PhoneTest {
         wait("the letters did not grow") { columns < before }
         tap("letters.smaller")
         tap("letters.smaller")
-        for name in ["tokyoNight", "flexokiLight", "gruvboxDark", "solarizedLight", "green", "daylight"] {
+        for name in ["tokyoNight", "flexokiLight", "gruvboxDark", "green", "solarizedLight"] {
             choose(name)
             picture("67-theme-\(name)")
         }
@@ -347,8 +347,8 @@ final class A_PracticeTests: PhoneTest {
         tap("list.practice")
         see("$")
         panel("themes")
-        XCTAssertTrue(find("theme.daylight").waitForExistence(timeout: 4))
-        XCTAssertTrue(find("theme.daylight").isSelected, "the theme was not remembered")
+        XCTAssertTrue(find("theme.solarizedLight").waitForExistence(timeout: 4), "it does not show the chosen one")
+        XCTAssertTrue(find("theme.solarizedLight").isSelected, "the theme was not remembered")
     }
 
     /// The number of columns that fit, without asking the server.

@@ -169,6 +169,7 @@ final class TerminalController: UIViewController {
         center.addObserver(self, selector: #selector(keyboardMoves), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         center.addObserver(self, selector: #selector(clipboardChanged), name: UIPasteboard.changedNotification, object: nil)
         center.addObserver(self, selector: #selector(clipboardChanged), name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(leavesTheApp), name: UIApplication.willResignActiveNotification, object: nil)
         clipboardChanged()
     }
 
@@ -266,6 +267,7 @@ final class TerminalController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let bottom = view.safeAreaInsets.bottom
+        topGap.constant = PillBar.height - PillBar.rise
         rememberKeyboard()
         panelHeight.constant = isRaised ? raisedHeight : settings.keyboardRoom.height(width: view.bounds.width, window: view.bounds.height, bottom: bottom)
         readingHeight.constant = ReadingBar.height + max(bottom - 16, 0)
@@ -432,16 +434,24 @@ final class TerminalController: UIViewController {
 
     // MARK: The clipboard
 
-    /// Something new lies there: the key that pastes it appears in the row. Only whether there is text is asked, not which.
+    /// Something was copied since the app was looked at last: the key that pastes it appears in the row. Only whether
+    /// there is text is asked, not which.
     @objc private func clipboardChanged() {
         let board = UIPasteboard.general
-        keyRow.offersPaste = board.changeCount != settings.pastedCount && board.hasStrings
+        guard let known = settings.knownClipboard else {
+            settings.knownClipboard = board.changeCount
+            return
+        }
+        keyRow.offersPaste = board.changeCount != known && board.hasStrings
     }
 
     private func pasted() {
-        settings.pastedCount = UIPasteboard.general.changeCount
+        settings.knownClipboard = UIPasteboard.general.changeCount
         keyRow.offersPaste = false
     }
+
+    /// What lies there now is old when somebody comes back.
+    @objc private func leavesTheApp() { settings.knownClipboard = UIPasteboard.general.changeCount }
 
     // MARK: The password
 

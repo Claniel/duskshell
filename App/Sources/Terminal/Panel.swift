@@ -43,7 +43,7 @@ struct PanelTabs: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 0) {
+            EvenRoom {
                 ForEach(PanelModel.Tab.allCases) { tab in
                     let isChosen = model.tab == tab
                     Button {
@@ -54,7 +54,6 @@ struct PanelTabs: View {
                             .font(.system(size: 14, weight: .medium))
                             .lineLimit(1).minimumScaleFactor(0.75)
                             .foregroundStyle(isChosen ? look.accent.color : look.quiet.color)
-                            .padding(.horizontal, 4)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background { if isChosen { Capsule().fill(look.pressed.color).matchedGeometryEffect(id: "tab", in: glide) } }
                             .contentShape(Rectangle())
@@ -87,6 +86,26 @@ struct PanelTabs: View {
         .frame(height: 38)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Side by side, each one as wide as its word, and what is left over is shared evenly.
+private struct EvenRoom: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        return CGSize(
+            width: proposal.width ?? sizes.map(\.width).reduce(0, +), height: proposal.height ?? sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = subviews.map { $0.sizeThatFits(.unspecified).width }
+        let more = (bounds.width - widths.reduce(0, +)) / CGFloat(max(subviews.count, 1))
+        var x = bounds.minX
+        for (view, width) in zip(subviews, widths) {
+            let width = max(width + more, 0)
+            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width
+        }
     }
 }
 
