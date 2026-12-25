@@ -2,7 +2,6 @@
 import http.server
 import pathlib
 import subprocess
-import time
 import urllib.parse
 
 
@@ -14,25 +13,6 @@ def run(*command):
         except subprocess.TimeoutExpired:
             pass
     return ""
-
-
-def look_at_both_ends():
-    """A login stands still. Who waits for whom: the server, or the app? The long answer lies in /tmp/stuck.txt."""
-    def first(*command, seconds=20):
-        try:
-            return subprocess.run(command, capture_output=True, text=True, timeout=seconds).stdout
-        except subprocess.TimeoutExpired:
-            return f"{command[0]} took longer than {seconds} seconds\n"
-
-    words = [first("sh", "-c", "uptime; netstat -anp tcp | grep '[.]2222'; ps axo pid,ppid,etime,stat,wchan,command | grep -E '[s]shd|Dusk.app' | cut -c1-200")]
-    for pid in first("sh", "-c", "pgrep -f 'sshd-session|sshd:'; pgrep -f 'Dusk.app/Dusk'").split():
-        words.append(first("sudo", "sample", pid, "1", "-mayDie"))
-    begin = time.monotonic()
-    first("ssh-keyscan", "-T", "15", "-p", "2222", "127.0.0.1")
-    another = f"another visitor needed {time.monotonic() - begin:.1f} seconds"
-    with open("/tmp/stuck.txt", "a") as file:
-        file.write("\n".join([*words, another, "=" * 60, ""]))
-    return another
 
 
 class Control(http.server.BaseHTTPRequestHandler):
@@ -65,8 +45,6 @@ class Control(http.server.BaseHTTPRequestHandler):
             else:
                 run(*tell, "-p", f"com.apple.BiometricKit_Sim.pearl.{what}")
                 run(*tell, "-p", f"com.apple.BiometricKit_Sim.fingerTouch.{what}")
-        elif path == "/stuck":
-            answer = look_at_both_ends()
         elif path == "/clipboard":
             answer = run("xcrun", "simctl", "pbpaste", argument)
         self.send_response(200)

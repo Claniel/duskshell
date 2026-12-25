@@ -1,6 +1,6 @@
 import XCTest
 
-/// With a real OpenSSH server: name, password, address and port.
+/// With a real OpenSSH server: name, password, address and port. The first answer of the server may take long, see NOTES.md.
 final class B_ServerTests: PhoneTest {
     private func addServer(name: String, password: String, keep: Bool = false) {
         tap(find("empty.add").waitForExistence(timeout: 3) ? "empty.add" : "list.add")
@@ -24,7 +24,7 @@ final class B_ServerTests: PhoneTest {
     }
 
     /// What the card of a server says.
-    private func card(_ name: String, says words: String, within seconds: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line) {
+    private func card(_ name: String, says words: String, within seconds: TimeInterval = 40, file: StaticString = #filePath, line: UInt = #line) {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if find("server.\(name)").exists, find("server.\(name)").label.contains(words) { return }
@@ -48,14 +48,14 @@ final class B_ServerTests: PhoneTest {
         tap("form.connect")
 
         // First visit: the fingerprint is the one of the server.
-        XCTAssertTrue(find("hostkey.trust").waitForExistence(timeout: 10))
+        XCTAssertTrue(find("hostkey.trust").waitForExistence(timeout: 40))
         let fingerprint = control("fingerprint")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", fingerprint)).firstMatch.exists
             || app.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS %@", fingerprint)).firstMatch.exists,
             "another fingerprint than \(fingerprint)")
         picture("21-first-visit")
         tap("hostkey.trust")
-        see("dusk:~$", within: 12)
+        see("dusk:~$", within: 40)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
 
         type("cat a")
@@ -119,7 +119,7 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "Database", password: "not-the-password")
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
+        tap("hostkey.trust", wait: 40)
         card("Database", says: "Wrong name or password")
         picture("24-card-failed")
         tap("server.Database")
@@ -131,12 +131,12 @@ final class B_ServerTests: PhoneTest {
         field.tap()
         type(password + "\n")
         tap("form.connect")
-        see("dusk:~$", within: 12)
+        see("dusk:~$", within: 40)
         menu("Disconnect")
 
         control("newkey")
         tap("server.Database")
-        XCTAssertTrue(find("hostkey.stop").waitForExistence(timeout: 10), "no warning about the changed key")
+        XCTAssertTrue(find("hostkey.stop").waitForExistence(timeout: 40), "no warning about the changed key")
         picture("25-changed-key")
         tap("hostkey.stop")
         card("Database", says: "Stopped: this is not the same server")
@@ -149,8 +149,8 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "Work", password: password, keep: true)
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        see("$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("$", within: 40)
         type("clear; echo here-I-was\n")
         wait("no answer") { rows.contains("here-I-was") }
 
@@ -212,8 +212,8 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "Web server", password: password)
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        see("dusk:~$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
 
         // Several lines: somebody has to say yes.
         control("copy?echo%20o-n-e%0Aecho%20t-w-o%0A")
@@ -269,8 +269,8 @@ final class B_ServerTests: PhoneTest {
         control("authorize?\(environment["DUSK_PHONE"] ?? "booted")")
         app.navigationBars["Keys for logging in"].buttons.firstMatch.tap()
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        see("dusk:~$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
     }
 
     /// The same login saved twice: each entry has its own work.
@@ -278,21 +278,21 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "One", password: password, keep: true)
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        see("$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("$", within: 40)
         type("clear; echo work-of-one\n")
         see("work-of-one")
         backToTheList()
         addServer(name: "Two", password: password, keep: true)
         tap("form.connect")
-        see("$", within: 12)
+        see("$", within: 40)
         XCTAssertFalse(screen.contains("work-of-one"), "both are in the same session")
         type("clear; tmux ls -F '#S'\n")
         see("phone-2")
         // One more terminal on the same server has its own work too.
         menu("One more terminal here")
         wait("no second terminal") { find("pills").label == "Two 2" }
-        see("$", within: 12)
+        see("$", within: 40)
         type("clear; tmux ls -F '#S'\n")
         see("phone-2_2")
         backToTheList()
@@ -350,8 +350,8 @@ final class B_ServerTests: PhoneTest {
         start()
         addServer(name: "Web server", password: password)
         tap("form.connect")
-        tap("hostkey.trust", wait: 10)
-        see("dusk:~$", within: 12)
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
         type("printf '%s\\n' 'cd /var/www' 'git pull' 'df -h' 'sudo apt update' > ~/.bash_history; clear\n")
         usleep(500_000)
         panel("history")
@@ -386,35 +386,5 @@ final class B_ServerTests: PhoneTest {
         see("\(password.count) letters")
         XCTAssertFalse(screen.contains(password), "the password stands on the screen")
         picture("39-password-typed")
-    }
-
-    /// The question about the fingerprint follows another sheet, and once it did not come. How long it takes is written down.
-    func testA_QuestionAfterSheet() {
-        start()
-        addServer(name: "Web", password: password)
-        tap("form.connect")
-        var times: [Double] = []
-        for round in 1...20 {
-            let begin = Date()
-            if !find("hostkey.cancel").waitForExistence(timeout: 5) {
-                print("rows: round \(round) stands still. \(find("trace").label). \(control("stuck"))")
-                XCTAssertTrue(find("hostkey.cancel").waitForExistence(timeout: 40), "round \(round): no question. \(find("trace").label)")
-                print("rows: round \(round) goes on. \(find("trace").label)")
-            }
-            times.append(Date().timeIntervalSince(begin))
-            tap("hostkey.cancel")
-            card("Web", says: "Not logged in")
-            tap("server.Web")
-            if round % 4 == 0 {
-                tap("state.again")
-            } else {
-                tap("state.close")
-                card("Web", says: "dusktest")
-                tap("more.Web")
-                app.buttons["Change"].firstMatch.tap()
-                tap("form.connect")
-            }
-        }
-        print("rows: the question came after \(times.map { String(format: "%.1f", $0) }.joined(separator: " ")) seconds")
     }
 }

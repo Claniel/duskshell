@@ -43,7 +43,7 @@ final class SessionManager {
     var current: Session? { didSet { current?.lastSeen = .now } }
     var place = Place.servers { didSet { if place != oldValue { awaited = nil } } }
     /// The sheet that the person wants. The questions of a server come by themselves, see `sheet`.
-    var wanted: Sheet? { didSet { if oldValue != nil, wanted == nil { holdQuestions(atLeast: .milliseconds(600)) } } }
+    var wanted: Sheet?
 
     /// The one that was tapped last. As soon as it is connected it shows itself.
     @ObservationIgnored private var awaited: Session?
@@ -52,8 +52,6 @@ final class SessionManager {
     /// How big a terminal was last time, so that a new one starts with the right number of rows.
     @ObservationIgnored var area = CGSize.zero
     @ObservationIgnored private var goodbye = UIBackgroundTaskIdentifier.invalid
-    private var holdsQuestions = false
-    @ObservationIgnored private var release: Task<Void, Never>?
     @ObservationIgnored private let network = NWPathMonitor()
     @ObservationIgnored private var hadNetwork = true
 
@@ -163,30 +161,11 @@ final class SessionManager {
 
     var sheet: Sheet? {
         if let wanted { return wanted }
-        guard !holdsQuestions else { return nil }
         for session in sessions {
             if case .asking(let question) = session.phase { return .question(session, question) }
             if let proof = session.proof { return .proof(proof) }
         }
         return nil
-    }
-
-    /// A sheet that comes in the moment in which another one has just gone is lost now and then: iOS refuses it, and
-    /// SwiftUI believes that it is there. A server in the same Wi-Fi answers that fast. So its questions wait until the
-    /// screen is really free.
-    private func holdQuestions(atLeast time: Duration) {
-        holdsQuestions = true
-        release?.cancel()
-        release = Task {
-            try? await Task.sleep(for: time)
-            for _ in 0..<20 where !Task.isCancelled && Self.isSomethingPresented { try? await Task.sleep(for: .milliseconds(60)) }
-            if !Task.isCancelled { holdsQuestions = false }
-        }
-    }
-
-    private static var isSomethingPresented: Bool {
-        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-            .contains { $0.rootViewController?.presentedViewController != nil }
     }
 
     /// Pushed down by a finger, or answered.
@@ -202,7 +181,6 @@ final class SessionManager {
     func connectAfterForm(_ server: SavedServer) { afterForm = server }
 
     func sheetIsGone() {
-        holdQuestions(atLeast: .milliseconds(250))
         if let server = afterForm {
             afterForm = nil
             sessions(of: server).forEach(close)
@@ -211,19 +189,6 @@ final class SessionManager {
             _ = current?.terminal.becomeFirstResponder()
         }
     }
-
-    #if DEBUG
-        /// For the tests: what the app believes, and what is really on the screen.
-        var trace: String {
-            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            let above = scenes.flatMap(\.windows).compactMap { window -> String? in
-                guard let shown = window.rootViewController?.presentedViewController else { return nil }
-                return "\(type(of: shown)) going \(shown.isBeingDismissed) coming \(shown.isBeingPresented)".replacingOccurrences(of: "_", with: "")
-            }
-            return "sheet \(sheet?.id.prefix(9) ?? "none"), holds \(holdsQuestions), wanted \(wanted?.id.prefix(6) ?? "none"), above \(above), state \(scenes.map(\.activationState.rawValue)), sessions "
-                + sessions.map { "\(String(describing: $0.phase).prefix(12)) \($0.seen.joined(separator: " "))" }.joined(separator: "; ")
-        }
-    #endif
 
     // MARK: Background
 
