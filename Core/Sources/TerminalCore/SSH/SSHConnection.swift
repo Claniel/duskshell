@@ -65,6 +65,21 @@ public final class SSHConnection: TerminalConnection {
         driver.eventLoop.execute { [driver] in driver.value?.answer(question, trust: trust) }
     }
 
+    public func history() async -> HistoryAnswer {
+        let reply = await withCheckedContinuation { (continuation: CheckedContinuation<SSHDriver.Reply, Never>) in
+            driver.eventLoop.execute { [driver] in
+                guard let value = driver.value else { return continuation.resume(returning: .noAnswer) }
+                // Room for what a .bashrc prints before it.
+                value.ask(ShellHistory.question, most: ShellHistory.mostBytes + 16_384) { continuation.resume(returning: $0) }
+            }
+        }
+        switch reply {
+        case .text(let bytes): return ShellHistory.read(bytes)
+        case .notAllowed: return .notAllowed
+        case .noAnswer: return .noAnswer
+        }
+    }
+
     public func close() async {
         driver.eventLoop.execute { [driver, queue] in
             guard let value = driver.value else { return queue.push(.closed(.closed)) }

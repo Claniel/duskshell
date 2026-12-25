@@ -39,6 +39,11 @@ public actor PracticeConnection: TerminalConnection {
     /// There is no host key here, so there is never a question.
     public func answer(_ question: HostKeyQuestion, trust: Bool) {}
 
+    public func history() -> HistoryAnswer {
+        guard let shell, !isOver else { return .noAnswer }
+        return .commands(ShellHistory.newestFirst(shell.typed))
+    }
+
     public func close() {
         finish(.closed)
     }

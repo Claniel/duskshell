@@ -57,6 +57,16 @@ final class SSHDriver {
 
     private var exitStatus: Int?
 
+    /// What the server printed for a question of our own, or why it did not.
+    enum Reply: Sendable {
+        case text([UInt8])
+        case notAllowed
+        case noAnswer
+    }
+
+    /// Questions that wait until the keys have been renewed.
+    private var laterQuestions: [(command: String, most: Int, answer: (Reply) -> Void)] = []
+
     init(settings: Settings, queue: EventQueue, loop: any EventLoop) {
         self.settings = settings
         self.queue = queue
@@ -146,6 +156,24 @@ final class SSHDriver {
         }
     }
 
+    /// Runs one command next to the terminal, in a second channel of the same login, and tells what it printed.
+    /// `most`: of more bytes than this only the end is kept.
+    func ask(_ command: String, most: Int, _ answer: @escaping (Reply) -> Void) {
+        guard phase == .open, let ssh, let channel, let wire else { return answer(.noAnswer) }
+        // What is sent while the keys are being renewed gets lost, see `Wire`.
+        guard !wire.isRenewingKeys else {
+            laterQuestions.append((command, most, answer))
+            return
+        }
+        let promise = channel.eventLoop.makePromise(of: (any Channel).self)
+        promise.futureResult.assumeIsolated().whenComplete { [weak self] result in
+            guard case .failure = result else { return }
+            // The server lets nobody have a second channel, or the connection is gone.
+            answer(self?.phase == .open ? .notAllowed : .noAnswer)
+        }
+        open(promise, on: ssh) { Probe(command, most: most, answer) }
+    }
+
     // MARK: The end
 
     private func finish(_ reason: CloseReason) {
@@ -155,6 +183,9 @@ final class SSHDriver {
         keepAliveClock?.cancel()
         heldInput = []
         queue.push(.closed(reason))
+        let unasked = laterQuestions
+        laterQuestions = []
+        for question in unasked { question.answer(.noAnswer) }
         // Whatever somebody waits for has to get an answer.
         let (offer, verdict) = (offer, keyVerdict)
         self.offer = nil
@@ -387,8 +418,9 @@ final class SSHDriver {
 
     private func askForTmux() {
         let username = settings.server.username
-        openChannel(handler: { [weak self] in Probe { [weak self] output in
+        openChannel(handler: { [weak self] in Probe(KeepWorkRunning.question, most: 4096) { [weak self] reply in
             guard let self, self.phase == .opening else { return }
+            let output = if case .text(let bytes) = reply { String(decoding: bytes, as: UTF8.self) } else { "" }
             switch KeepWorkRunning.read(output, username: username) {
             case .tmux(let major, let minor):
                 self.openShell(
@@ -418,6 +450,12 @@ final class SSHDriver {
             case .failure: self?.finish(.closedByServer(""))
             }
         }
+        open(promise, on: ssh, handler)
+    }
+
+    private func open(
+        _ promise: EventLoopPromise<any Channel>, on ssh: NIOSSHHandler, _ handler: @escaping () -> any ChannelHandler
+    ) {
         ssh.createChannel(promise, channelType: .session) { channel, _ in
             channel.eventLoop.makeCompletedFuture {
                 try channel.syncOptions?.setOption(.allowRemoteHalfClosure, value: true)
@@ -536,6 +574,9 @@ extension SSHDriver: WireObserver {
     func wireMaySendAgain() {
         sendSize()
         sendHeldInput()
+        let questions = laterQuestions
+        laterQuestions = []
+        for question in questions { ask(question.command, most: question.most, question.answer) }
         readOn()
     }
 }
@@ -633,26 +674,38 @@ private final class Screen: ChannelInboundHandler {
     func channelInactive(context: ChannelHandlerContext) { driver?.shellIsClosed(by: error) }
 }
 
-/// A channel that asks the server one short question before the terminal is opened.
+/// A channel that asks the server one short question.
 private final class Probe: ChannelInboundHandler {
     typealias InboundIn = SSHChannelData
 
-    private var done: ((String) -> Void)?
+    private let command: String
+    private let most: Int
+    private var done: ((SSHDriver.Reply) -> Void)?
     private var output: [UInt8] = []
+    private var isRefused = false
     private var clock: Scheduled<Void>?
 
-    init(_ done: @escaping (String) -> Void) { self.done = done }
+    init(_ command: String, most: Int, _ done: @escaping (SSHDriver.Reply) -> Void) {
+        self.command = command
+        self.most = most
+        self.done = done
+    }
 
     func channelActive(context: ChannelHandlerContext) {
-        let request = SSHChannelRequestEvent.ExecRequest(command: KeepWorkRunning.question, wantReply: true)
+        let request = SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true)
         context.triggerUserOutboundEvent(request, promise: nil)
-        clock = context.eventLoop.assumeIsolated().scheduleTask(in: .seconds(8)) { [weak self] in self?.finish(context) }
+        clock = context.eventLoop.assumeIsolated().scheduleTask(in: .seconds(8)) { [weak self] in
+            self?.finish(context, .noAnswer)
+        }
         context.read()
     }
 
     func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
         // Done when it is closed: some servers allow only one channel at a time.
-        if event is ChannelFailureEvent { context.close(promise: nil) }
+        if event is ChannelFailureEvent {
+            isRefused = true
+            context.close(promise: nil)
+        }
     }
 
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
@@ -660,22 +713,26 @@ private final class Probe: ChannelInboundHandler {
         guard data.type == .channel, case .byteBuffer(let buffer) = data.data else { return }
         // Only the end counts, whatever a .bashrc prints before it.
         output.append(contentsOf: buffer.readableBytesView)
-        if output.count > 8192 { output.removeFirst(output.count - 4096) }
+        if output.count > most * 2 { output.removeFirst(output.count - most) }
     }
 
     func channelReadComplete(context: ChannelHandlerContext) { context.read() }
 
     func channelInactive(context: ChannelHandlerContext) {
         // A moment later, when the server has been told that this channel is closed. Only then a new one is allowed.
-        context.eventLoop.assumeIsolated().execute { self.finish(context) }
+        context.eventLoop.assumeIsolated().execute {
+            self.finish(context, self.isRefused ? .notAllowed : .text(self.output))
+        }
     }
 
-    private func finish(_ context: ChannelHandlerContext) {
+    private func finish(_ context: ChannelHandlerContext, _ reply: SSHDriver.Reply) {
         guard let done else { return }
         self.done = nil
         clock?.cancel()
         context.close(promise: nil)
-        done(String(decoding: output, as: UTF8.self))
+        // Without an answer in time, what has come so far may be enough.
+        if case .noAnswer = reply, !output.isEmpty { done(.text(output)) } else { done(reply) }
+        output = []
     }
 }
 

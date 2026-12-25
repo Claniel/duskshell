@@ -39,8 +39,17 @@ struct PracticeShell {
         self.language = language
         files = PracticeFiles(language: language)
         editor.columns = self.size.columns
-        for line in ["ls", "cat notes.txt", "ping"] { editor.remember(line) }
+        for line in Self.before { editor.remember(line) }
     }
+
+    /// What somebody has typed here before, so that there is something to look at. The oldest first.
+    private static let before = [
+        "uname", "pwd", "ls -l", "cat pictures/sunset.txt", "cd logs", "cat server.log", "cd ~", "seq 1 300", "colors",
+        "top", "echo hello", "ls", "cat notes.txt", "ping",
+    ]
+
+    /// Everything that was typed, the oldest first.
+    var typed: [String] { editor.history }
 
     // MARK: From outside
 

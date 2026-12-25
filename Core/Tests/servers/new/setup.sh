@@ -2,7 +2,8 @@ set -e
 mkdir -p /run/sshd /hidden
 # tmux is only found by those who have it in ~/bin. So there are people with and without it.
 mv /usr/bin/tmux /hidden/tmux
-for who in tester plain fisher cshell; do
+# A shell writes its history when it ends, so the tests that look at it have people of their own.
+for who in tester plain fisher cshell hist-bash hist-tmux hist-one hist-keys hist-fish hist-csh; do
   useradd -m -s /bin/bash $who
   echo "$who:correct horse" | chpasswd
 done
@@ -11,7 +12,9 @@ echo "ivan:Тайна-42 ѝ" | chpasswd
 echo "root:correct horse" | chpasswd
 chsh -s /usr/bin/fish fisher
 chsh -s /bin/tcsh cshell
-for who in tester fisher cshell; do
+chsh -s /usr/bin/fish hist-fish
+chsh -s /bin/tcsh hist-csh
+for who in tester fisher cshell hist-tmux; do
   mkdir -p /home/$who/bin && ln -s /hidden/tmux /home/$who/bin/tmux && chown -R $who: /home/$who
 done
 # A .bashrc that talks, as many do.
