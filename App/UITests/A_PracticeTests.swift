@@ -251,12 +251,11 @@ final class A_PracticeTests: PhoneTest {
 
         // Holding it: run, edit, delete.
         panel("commands")
-        find("command.Everything here").press(forDuration: 0.9)
-        XCTAssertTrue(app.buttons["Run"].firstMatch.waitForExistence(timeout: 4))
+        hold("command.Everything here", until: "Run")
         picture("62-command-menu")
         app.buttons["Run"].firstMatch.tap()
         see("notes.txt")
-        find("command.Everything here").press(forDuration: 0.9)
+        hold("command.Everything here", until: "Delete")
         app.buttons["Delete"].firstMatch.tap()
         wait("it was not deleted") { !find("command.Everything here").exists }
 
@@ -267,6 +266,15 @@ final class A_PracticeTests: PhoneTest {
         see("$")
         panel("commands")
         XCTAssertTrue(find("command.echo saved-$((1+1))").waitForExistence(timeout: 4), "the commands are gone after a new start")
+    }
+
+    /// If the Mac stands still for a moment, the finger is taken away too early. So it may try once more.
+    private func hold(_ identifier: String, until button: String) {
+        for _ in 0..<2 {
+            find(identifier).press(forDuration: 0.9)
+            if app.buttons[button].firstMatch.waitForExistence(timeout: 4) { return }
+        }
+        XCTFail("holding \(identifier) opens no menu")
     }
 
     private func add(_ text: String, name: String) {
@@ -361,19 +369,31 @@ final class A_PracticeTests: PhoneTest {
     /// What is far away does not exist, so the test has to know in which direction to look.
     private func choose(_ theme: String, above: Bool = false) {
         let one = find("theme.\(theme)")
-        let limit = app.frame.maxY - 60
-        if above {
-            for _ in 0..<12 where !one.exists { drag(110) }
+        for _ in 0..<30 {
+            // The list has to stand still before its places count.
+            usleep(300_000)
+            guard one.exists else {
+                drag(above ? 90 : -90)
+                continue
+            }
+            let place = one.frame
+            if place.maxY > app.frame.maxY - 60 {
+                drag(-55)
+            } else if place.minY < find("tab.themes").frame.maxY + 4 {
+                drag(55)
+            } else {
+                break
+            }
         }
-        for _ in 0..<12 where !one.exists || one.frame.maxY > limit { drag(-110) }
-        for _ in 0..<12 where one.frame.minY < find("tab.themes").frame.maxY + 4 { drag(110) }
         one.tap()
+        wait("\(theme) was not chosen") { one.isSelected }
         usleep(500_000)
     }
 
+    /// Slowly and with a stop at the end, so that the list does not run on.
     private func drag(_ way: CGFloat) {
         let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: way < 0 ? 0.88 : 0.72))
-        middle.press(forDuration: 0.02, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: way)), withVelocity: .default, thenHoldForDuration: 0.05)
+        middle.press(forDuration: 0.02, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: way)), withVelocity: .slow, thenHoldForDuration: 0.25)
     }
 
     // MARK: Going from one place to another

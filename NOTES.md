@@ -89,6 +89,7 @@ Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ip
 | 51733875813 | 842c351 | small, middle, pad | 46 of 51 passed. The note of the first time stayed (3 times), a fault of the test for the themes, and one Mac that stood still for 24 seconds while connecting again |
 | 51738384300 | e152948 | middle, oldest, ten tests | middle: all passed. oldest: twenty times there and back passed, the note kept the menu from opening, one crash inside of the test tool. small and ipa got no Mac |
 | 51744728410 | bb82840 | middle, oldest, all tests, ipa | middle: 26 of 26. oldest: 23 of 26, the note again and two crashes inside of the test tool. ipa: built. small got no Mac |
+| 51751140545 | 636e0ef | oldest, small, all tests | oldest: 25 of 26, a Mac stood still while a command was held. small: 25 of 26, the test for the themes tapped while the list still ran. No crash any more. pad and ipa got no Mac |
 
 ### Later
 - On iOS 17 a key that was just made has no check mark in the list of keys. It is chosen all the same.
