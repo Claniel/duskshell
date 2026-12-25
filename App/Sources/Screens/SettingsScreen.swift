@@ -29,7 +29,7 @@ struct SettingsScreen: View {
         NavigationStack(path: $pages) {
             Form {
                 Section { EmptyView() } header: {
-                    ListTitle(title: T("Settings")) {}.textCase(nil).padding(.horizontal, -4).padding(.bottom, -8)
+                    ListTitle(title: T("Settings")) {}.textCase(nil).padding(.horizontal, -16).padding(.bottom, -8)
                 }
                 Group {
                     Section(T("Letters and colours")) {
@@ -43,10 +43,10 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("settings.size")
                         Text(verbatim: "root@web:~# ls  абвгд  0Oo 1lI")
                             .font(.custom(Mono.regular, fixedSize: settings.letterSize)).foregroundStyle(settings.look.text.color).lineLimit(1)
-                            .padding(.horizontal, 20)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .background(settings.look.ground.color)
-                            .listRowInsets(EdgeInsets())
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
+                            .background(settings.look.ground.color, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .listRowInsets(EdgeInsets(top: 9, leading: 12, bottom: 9, trailing: 12))
                             .accessibilityHidden(true)
                         Picker(T("Cursor"), selection: $settings.cursor) {
                             Text(T("Block")).tag(AppSettings.Cursor.block)

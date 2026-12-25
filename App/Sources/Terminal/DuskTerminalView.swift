@@ -71,7 +71,8 @@ final class DuskTerminalView: TerminalView {
         showsHorizontalScrollIndicator = false
         alwaysBounceHorizontal = false
         contentInsetAdjustmentBehavior = .never
-        accessibilityIdentifier = "terminal"
+        // Not "terminal": a symbol of the system has that name, and every picture is called like its symbol.
+        accessibilityIdentifier = "screen"
         accessibilityLabel = T("Terminal")
 
         installGestures()

@@ -61,7 +61,7 @@ class PhoneTest: XCTestCase {
         tap("tab.\(tab)")
     }
 
-    var terminal: XCUIElement { find("terminal") }
+    var terminal: XCUIElement { find("screen") }
     private var told: [String] { (terminal.value as? String ?? "").components(separatedBy: "\u{1F}") }
     var screen: String { told[0] }
     /// How many rows the terminal has.

@@ -15,6 +15,7 @@ struct ServerTile: View {
         SettingSun()
             .fill(isOutline ? tone : .night)
             .frame(width: Self.size, height: Self.size)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .background {
                 let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
                 if isOutline { shape.strokeBorder(tone.opacity(0.55), lineWidth: 1.5) } else { shape.fill(tone) }
@@ -30,7 +31,8 @@ struct ServerTile: View {
     }
 }
 
-/// The cursor above the line, both as one shape. Drawn on a field of 42 points.
+/// The picture of the app, made of a few strokes: the cursor stands on the horizon, its light lies on the water.
+/// Drawn on a field of 42 points.
 private struct SettingSun: Shape {
     func path(in rect: CGRect) -> Path {
         let unit = rect.width / 42
@@ -38,8 +40,14 @@ private struct SettingSun: Shape {
             CGRect(x: rect.minX + x * unit, y: rect.minY + y * unit, width: width * unit, height: height * unit)
         }
         var path = Path()
-        path.addPath(UnevenRoundedRectangle(topLeadingRadius: 3 * unit, topTrailingRadius: 3 * unit).path(in: box(15, 12, 12, 13.5)))
-        path.addRoundedRect(in: box(9, 28, 24, 2.8), cornerSize: CGSize(width: 1.4 * unit, height: 1.4 * unit))
+        func bar(_ y: CGFloat, _ width: CGFloat) {
+            path.addRoundedRect(in: box(21 - width / 2, y, width, 2.2), cornerSize: CGSize(width: 1.1 * unit, height: 1.1 * unit))
+        }
+        path.addPath(UnevenRoundedRectangle(topLeadingRadius: 2.6 * unit, topTrailingRadius: 2.6 * unit).path(in: box(15.5, 8.5, 11, 16.6)))
+        // From edge to edge, as a horizon is.
+        path.addRect(box(0, 25, 42, 1.8))
+        bar(29.6, 11)
+        bar(33.8, 6)
         return path
     }
 }

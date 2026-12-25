@@ -63,6 +63,16 @@ struct ListScreens: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay {
+            if manager.place != .settings || pages.isEmpty {
+                // The cards fade away below the bar instead of being cut.
+                LinearGradient(colors: [.night.opacity(0), .night.opacity(0.9), .night], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 150)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .bottom) {
             if manager.place != .settings || pages.isEmpty { FloatingBar() }
         }
@@ -90,13 +100,6 @@ struct FloatingBar: View {
         .overlay { Capsule().strokeBorder(Color.line, lineWidth: 1) }
         .padding(.bottom, 6)
         .frame(maxWidth: .infinity)
-        // The cards fade away below it instead of being cut.
-        .background(alignment: .bottom) {
-            LinearGradient(colors: [.night.opacity(0), .night.opacity(0.94), .night], startPoint: .top, endPoint: .bottom)
-                .frame(height: 118)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-        }
         .accessibilityElement(children: .contain)
     }
 
