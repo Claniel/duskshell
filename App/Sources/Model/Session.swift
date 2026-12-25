@@ -191,7 +191,9 @@ final class Session: Identifiable {
 
     private func take(_ event: ConnectionEvent) {
         #if DEBUG
-            seen.append(String(String(describing: event).prefix(8)))
+            if case .output = event {} else {
+                seen.append("\(String(describing: event).prefix(8)) \(Date.now.formatted(.dateTime.minute().second()))")
+            }
         #endif
         switch event {
         case .connecting:

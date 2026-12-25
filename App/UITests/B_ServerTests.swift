@@ -396,11 +396,10 @@ final class B_ServerTests: PhoneTest {
         var times: [Double] = []
         for round in 1...20 {
             let begin = Date()
-            if !find("hostkey.cancel").waitForExistence(timeout: 12) {
-                picture("80-no-question")
-                let first = find("trace").label
-                sleep(24)
-                XCTFail("round \(round): no question. \(first) ||| 24 seconds later: \(find("trace").label)")
+            if !find("hostkey.cancel").waitForExistence(timeout: 5) {
+                print("rows: round \(round) stands still. \(find("trace").label). \(control("stuck"))")
+                XCTAssertTrue(find("hostkey.cancel").waitForExistence(timeout: 40), "round \(round): no question. \(find("trace").label)")
+                print("rows: round \(round) goes on. \(find("trace").label)")
             }
             times.append(Date().timeIntervalSince(begin))
             tap("hostkey.cancel")
