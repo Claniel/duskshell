@@ -10,11 +10,14 @@ A calm, dark SSH terminal for the iPhone and the iPad. You save a server once, t
 </p>
 
 ## What it does
-* **The keys that the iPhone lacks.** A row above the keyboard with esc, tab, ctrl, alt, arrows and signs. Tap `ctrl` once for the next key, twice to keep it on. Behind one button lies a mini keyboard: `^C` stop, `^R` search, `^Z` pause and more, each with a word that says what it does, and F1 to F12.
+* **The keys that the iPhone lacks.** A row above the keyboard with esc, tab, ctrl, alt, signs and arrows. Tap `ctrl` once for the next key, twice to keep it on. Behind one button lies a panel with all the others, F1 to F12 too, in exactly the place of the keyboard, so the text does not jump.
+* **Commands and history.** Save commands and type them with one tap. Search what was typed on the server before (bash, zsh, fish). The history is only shown, never stored on the phone.
+* **The password for `sudo`.** One key types the saved password, after Face ID, without showing it.
+* **27 themes,** dark and light: Dusk, Tokyo Night, Catppuccin, Rosé Pine, Everforest, Kanagawa, Flexoki, Ayu, Night Owl, Solarized, Gruvbox, Nord, Dracula and more. Even the small grey words can be read in each of them.
 * **Double tap is Tab.** Anywhere on the text.
 * **One button hides the keyboard.** The server gets the new size, so you really see more rows.
 * **Hold to mark, then copy.** Two handles, scrolling at the edges, wrapped lines are copied as one.
-* **Scrolls where you expect it,** in the history and inside of tmux, htop and less. Two fingers change the size of the letters.
+* **Scrolls where you expect it,** in the history and inside of tmux, htop and less. Two fingers change the size of the letters, or push the next terminal in from the side.
 * **Comes back by itself.** iOS ends connections shortly after you leave an app. Duskshell connects again when you return, and with "Keep my work running" (tmux on the server) you are exactly where you were.
 * **Careful with secrets.** Passwords and keys lie only in the Keychain of this phone. The fingerprint of a server is shown at the first visit, and if it ever changes, the login stops. A lock with Face ID is there if you want it.
 * **A practice server inside,** to try everything without a server.
@@ -70,4 +73,4 @@ python3 Tools/check_texts.py
 [SPEC.md](SPEC.md) says what it has to do, [DESIGN.md](DESIGN.md) how it looks and why, [NOTES.md](NOTES.md) is for whoever goes on working here.
 
 ## License
-[Mozilla Public License 2.0](LICENSE). The font is JetBrains Mono (SIL Open Font License), the terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) (MIT), the connection is [SwiftNIO SSH](https://github.com/apple/swift-nio-ssh) (Apache 2.0). All licences are in the app, too.
+[Mozilla Public License 2.0](LICENSE). The font is JetBrains Mono (SIL Open Font License), the themes belong to their authors ([THEMES.md](THEMES.md)), the terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) (MIT), the connection is [SwiftNIO SSH](https://github.com/apple/swift-nio-ssh) (Apache 2.0). All licences are in the app, too.
