@@ -121,18 +121,18 @@ struct ServerForm: View {
                     Section { note(T("With a new address the app will ask about the fingerprint again.")) }
                 }
                 }
-                .listRowBackground(Color.lift)
+                .listRowBackground(Color.card)
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .background(Color.sky)
+            .background(Color.night)
             .foregroundStyle(Color.moon)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) {
                 if !letters.isAccessibilitySize {
-                    connectButton.padding(.horizontal, 20).padding(.vertical, 10).background(Color.sky)
+                    connectButton.padding(.horizontal, 20).padding(.vertical, 10).background(Color.night)
                 }
             }
             .navigationTitle(existing == nil ? T("New server") : T("Change server"))
@@ -152,7 +152,7 @@ struct ServerForm: View {
             .onAppear { if existing == nil { focus = .address } }
         }
         .tint(.glow)
-        .presentationBackground(Color.sky)
+        .presentationBackground(Color.night)
     }
 
     private var connectButton: some View {
@@ -173,7 +173,7 @@ struct ServerForm: View {
         } label: {
             Text(title).foregroundStyle(Color.mist)
         }
-        .listRowBackground(Color.lift)
+        .listRowBackground(Color.card)
     }
 
     private func prompt(_ text: String) -> Text { Text(verbatim: text).foregroundStyle(Color.hint) }
@@ -214,11 +214,11 @@ struct ServerForm: View {
                     if keyID == key.id { Image(systemName: "checkmark").foregroundStyle(Color.glow) }
                 }
             }
-            .listRowBackground(Color.lift)
+            .listRowBackground(Color.card)
             .accessibilityAddTraits(keyID == key.id ? .isSelected : [])
         }
         NavigationLink(T("Make or paste a key")) { KeysScreen(chosen: $keyID) }
-            .listRowBackground(Color.lift)
+            .listRowBackground(Color.card)
             .accessibilityIdentifier("form.keys")
     }
 
@@ -259,9 +259,8 @@ struct ServerForm: View {
             return
         }
         password = ""
-        dismiss()
+        manager.wanted = nil
         guard connects else { return }
-        if let session = manager.session(for: saved) { manager.close(session) }
-        withAnimation(.easeOut(duration: 0.25)) { manager.open(saved) }
+        manager.connectAfterForm(saved)
     }
 }

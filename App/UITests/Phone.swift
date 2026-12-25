@@ -13,9 +13,10 @@ class PhoneTest: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    func start(empty: Bool = true, language: String = "en", more: [String] = []) {
+    /// `hint`: with the note that explains the small bars at the top, as on the very first start.
+    func start(empty: Bool = true, language: String = "en", hint: Bool = false, more: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-ui-test", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "bg" ? "bg_BG" : "en_US"] + (empty ? ["-empty"] : []) + more
+        app.launchArguments = (hint ? [] : ["-knowsPills", "<true/>"]) + ["-ui-test", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "bg" ? "bg_BG" : "en_US"] + (empty ? ["-empty"] : []) + more
         app.launch()
     }
 
@@ -26,6 +27,38 @@ class PhoneTest: XCTestCase {
         let element = find(identifier)
         XCTAssertTrue(element.waitForExistence(timeout: wait), "\(identifier) is not there", file: file, line: line)
         element.tap()
+    }
+
+    /// A key of the row. It may have to be swiped into sight.
+    func tapKey(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let key = find("key.\(name)")
+        XCTAssertTrue(key.waitForExistence(timeout: 5), "there is no key \(name)", file: file, line: line)
+        let end = find("keys.panel").frame.minX
+        let middle = find("keys.panel").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<8 where key.frame.minX < 0 || key.frame.maxX > end + 1 {
+            let way: CGFloat = key.frame.minX < 0 ? 150 : -150
+            let from = middle.withOffset(CGVector(dx: way > 0 ? -300 : -80, dy: 0))
+            from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: way, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        key.tap()
+    }
+
+    /// Something in the menu of the small bars at the top of the terminal.
+    func menu(_ item: String, file: StaticString = #filePath, line: UInt = #line) {
+        tap("pills", file: file, line: line)
+        let button = app.buttons[item].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "“\(item)” is not in the menu", file: file, line: line)
+        button.tap()
+    }
+
+    func backToTheList(file: StaticString = #filePath, line: UInt = #line) {
+        menu("All servers", file: file, line: line)
+        wait("the terminal is still there", file: file, line: line) { !find("pills").exists }
+    }
+
+    func panel(_ tab: String) {
+        if !find("tab.\(tab)").exists { tap("keys.panel") }
+        tap("tab.\(tab)")
     }
 
     var terminal: XCUIElement { find("terminal") }
@@ -44,6 +77,11 @@ class PhoneTest: XCTestCase {
     @discardableResult
     func see(_ text: String, within seconds: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let end = Date().addingTimeInterval(seconds)
+        // It only comes when the server has let us in.
+        guard terminal.waitForExistence(timeout: seconds) else {
+            XCTFail("no terminal, so no “\(text)”", file: file, line: line)
+            return false
+        }
         while Date() < end {
             if screen.contains(text) { return true }
             usleep(150_000)
@@ -58,7 +96,7 @@ class PhoneTest: XCTestCase {
             if until() { return }
             usleep(150_000)
         }
-        XCTFail("\(what). The screen shows:\n\(screen)", file: file, line: line)
+        XCTFail("\(what). \(terminal.exists ? "The screen shows:\n\(screen)" : "")", file: file, line: line)
     }
 
     func picture(_ name: String) {

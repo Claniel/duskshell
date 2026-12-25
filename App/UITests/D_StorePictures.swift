@@ -9,10 +9,10 @@ final class D_StorePictures: PhoneTest {
         start(language: language, more: ["-sample"])
         XCTAssertTrue(find("server.Web").waitForExistence(timeout: 8))
         picture("store-\(language)-5-list")
-        tap("list.settings")
+        tap("bar.settings")
         XCTAssertTrue(find("settings.row").waitForExistence(timeout: 5))
         picture("store-\(language)-7-settings")
-        tap("settings.done")
+        tap("bar.servers")
         tap("list.add")
         tap("form.address")
         type("203.0.113.5")
@@ -39,9 +39,17 @@ final class D_StorePictures: PhoneTest {
         picture("store-\(language)-1-typing")
         tap("key.ctrl")
         tap("key.ctrl")
-        tap("keys.panel")
+        panel("keys")
         picture("store-\(language)-2-keys")
+        panel("history")
+        usleep(900_000)
+        picture("store-\(language)-8-history")
+        panel("themes")
+        usleep(500_000)
+        picture("store-\(language)-9-themes")
         tap("keys.panel")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        usleep(900_000)
         type("\n")
         type("clear\n")
         type("cat notes.txt\n")
@@ -55,5 +63,19 @@ final class D_StorePictures: PhoneTest {
         see("done")
         tap("keys.hide")
         picture("store-\(language)-4-reading")
+    }
+
+    /// A server that does not answer: the light runs around its tile. Nobody has this address, it is reserved for examples.
+    func test3_Connecting() {
+        start(more: ["-sample"])
+        tap("more.Web")
+        app.buttons["Change"].firstMatch.tap()
+        tap("form.password")
+        type("only-for-the-picture\n")
+        tap("form.connect")
+        let card = find("server.Web")
+        wait("the card says nothing") { card.exists && card.label.contains("Connecting") }
+        usleep(700_000)
+        picture("store-en-4-connecting")
     }
 }

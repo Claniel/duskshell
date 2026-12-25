@@ -1,13 +1,20 @@
 import DuskLogic
 import UIKit
 
+/// What a key view needs to know, wherever it is.
+@MainActor
+struct KeyHands {
+    var press: (KeyID) -> Void
+    /// Who gets what is pasted.
+    var pasteTarget: () -> UIResponder?
+}
+
 /// Keys side by side that can be swiped when there are too many.
 final class KeyStrip: UIScrollView {
     private(set) var caps: [KeyCap] = []
-    private let small: Bool
+    private var all: [UIView] = []
 
-    init(small: Bool = false) {
-        self.small = small
+    init() {
         super.init(frame: .zero)
         showsHorizontalScrollIndicator = false
         alwaysBounceHorizontal = false
@@ -20,39 +27,92 @@ final class KeyStrip: UIScrollView {
 
     override func touchesShouldCancel(in view: UIView) -> Bool { true }
 
-    func show(_ keys: [KeyID], onPress: @escaping (KeyID) -> Void) {
-        caps.forEach { $0.removeFromSuperview() }
-        caps = keys.map { key in
-            let cap = KeyCap(key, small: small)
-            cap.onPress = onPress
-            addSubview(cap)
+    func show(_ keys: [KeyID], look: Look, hands: KeyHands) {
+        all.forEach { $0.removeFromSuperview() }
+        all = keys.map { key in
+            guard key != .paste else {
+                let cap = PasteCap(.letter, "key.paste")
+                cap.show(look, target: hands.pasteTarget())
+                return cap
+            }
+            let cap = KeyCap(key, .letter, look: look)
+            cap.onPress = hands.press
             return cap
         }
+        all.forEach(addSubview)
+        caps = all.compactMap { $0 as? KeyCap }
         setNeedsLayout()
+    }
+
+    func paint(_ look: Look, target: UIResponder?) {
+        for view in all {
+            (view as? KeyCap)?.look = look
+            (view as? PasteCap)?.show(look, target: target)
+        }
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let widths = caps.map(\.wantedWidth)
-        let all = widths.reduce(0, +)
+        let widths = all.map { ($0 as? KeyCap)?.wantedWidth ?? PasteCap.width }
+        let sum = widths.reduce(0, +)
         // On a wide screen the keys share the room instead of leaving a hole.
-        let more = all < bounds.width && !caps.isEmpty ? min((bounds.width - all) / CGFloat(caps.count), 26) : 0
+        let more = sum < bounds.width && !all.isEmpty ? min((bounds.width - sum) / CGFloat(all.count), 26) : Self.stretch(widths, bounds.width)
         var x: CGFloat = 0
-        for (cap, width) in zip(caps, widths) {
-            cap.frame = CGRect(x: x, y: 0, width: width + more, height: bounds.height)
+        for (view, width) in zip(all, widths) {
+            view.frame = CGRect(x: x, y: 0, width: width + more, height: bounds.height)
             x += width + more
         }
         let size = CGSize(width: x, height: bounds.height)
         if contentSize != size { contentSize = size }
+        fade()
+    }
+
+    /// The last key that can be seen is a whole one: the keys before it take what is left.
+    private static func stretch(_ widths: [CGFloat], _ room: CGFloat) -> CGFloat {
+        var sum: CGFloat = 0, count = 0
+        for width in widths {
+            guard sum + width <= room + 0.5 else { break }
+            sum += width
+            count += 1
+        }
+        return count > 0 ? (room - sum) / CGFloat(count) : 0
+    }
+
+    // MARK: There is more to the right
+
+    private let shade = CAGradientLayer()
+
+    private func fade() {
+        let left = contentOffset.x > 1, right = contentOffset.x + bounds.width < contentSize.width - 1
+        guard bounds.width > 40, left || right else {
+            layer.mask = nil
+            return
+        }
+        shade.startPoint = CGPoint(x: 0, y: 0.5)
+        shade.endPoint = CGPoint(x: 1, y: 0.5)
+        let clear = UIColor.black.withAlphaComponent(0).cgColor, full = UIColor.black.cgColor
+        shade.colors = [left ? clear : full, full, full, right ? UIColor.black.withAlphaComponent(0.45).cgColor : full]
+        shade.locations = [0, NSNumber(value: 18 / Double(bounds.width)), NSNumber(value: 1 - 14 / Double(bounds.width)), 1]
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shade.frame = bounds
+        CATransaction.commit()
+        if layer.mask == nil { layer.mask = shade }
     }
 }
 
-/// A button on the ground that is not a key: shows the mini keyboard, hides everything.
+/// A button that is not a key: shows the panel, hides everything.
 final class GroundButton: UIButton {
-    init(_ symbol: String, _ name: String, _ identifier: String, action: @escaping () -> Void) {
+    private let isRound: Bool
+    private let disc = UIView()
+
+    init(_ symbol: String, _ name: String, _ identifier: String, isRound: Bool = false, action: @escaping () -> Void) {
+        self.isRound = isRound
         super.init(frame: .zero)
-        setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)), for: .normal)
-        tintColor = Palette.glow.ui
+        disc.isUserInteractionEnabled = false
+        disc.isHidden = !isRound
+        insertSubview(disc, at: 0)
+        setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: isRound ? 16 : 18, weight: .medium)), for: .normal)
         accessibilityLabel = name
         accessibilityIdentifier = identifier
         addAction(UIAction { _ in
@@ -66,10 +126,17 @@ final class GroundButton: UIButton {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    func change(symbol: String, name: String) {
-        setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)), for: .normal)
-        accessibilityLabel = name
-        largeContentTitle = name
+    func paint(_ look: Look) {
+        tintColor = look.accent.ui
+        disc.backgroundColor = look.key.ui
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let size: CGFloat = 36
+        disc.frame = CGRect(x: (bounds.width - size) / 2, y: (bounds.height - size) / 2, width: size, height: size)
+        disc.layer.cornerRadius = size / 2
+        sendSubviewToBack(disc)
     }
 }
 
@@ -80,29 +147,56 @@ final class KeyRowView: UIView {
     let strip = KeyStrip()
     let panelButton: GroundButton
     let hideButton: GroundButton
+    /// Only there while something new lies on the clipboard.
+    private let paste = PasteCap(.box, "row.paste")
+    var offersPaste = false {
+        didSet {
+            guard offersPaste != oldValue else { return }
+            UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2) {
+                self.paste.alpha = self.offersPaste ? 1 : 0
+                self.setNeedsLayout()
+                self.layoutIfNeeded()
+            }
+        }
+    }
 
     init(onPanel: @escaping () -> Void, onHide: @escaping () -> Void) {
-        panelButton = GroundButton("square.grid.3x2", T("Mini keyboard"), "keys.panel", action: onPanel)
+        panelButton = GroundButton("square.grid.2x2", T("More keys, commands, history, themes"), "keys.panel", isRound: true, action: onPanel)
         hideButton = GroundButton("keyboard.chevron.compact.down", T("Hide the keyboard"), "keys.hide", action: onHide)
         super.init(frame: .zero)
-        for part in [strip, panelButton, hideButton] { addSubview(part) }
+        paste.alpha = 0
+        paste.gap = UIEdgeInsets(top: 5, left: 2, bottom: 5, right: 2)
+        for part in [strip, paste, panelButton, hideButton] { addSubview(part) }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: Self.height) }
 
+    func paint(_ look: Look, target: UIResponder?) {
+        strip.paint(look, target: target)
+        paste.show(look, target: target)
+        panelButton.paint(look)
+        hideButton.paint(look)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let area = bounds.inset(by: UIEdgeInsets(top: 0, left: max(safeAreaInsets.left, 4), bottom: 0, right: max(safeAreaInsets.right, 4)))
-        let button: CGFloat = 44
+        let button: CGFloat = 42
         hideButton.frame = CGRect(x: area.maxX - button, y: 0, width: button, height: bounds.height)
         panelButton.frame = CGRect(x: hideButton.frame.minX - button, y: 0, width: button, height: bounds.height)
-        strip.frame = CGRect(x: area.minX, y: 0, width: panelButton.frame.minX - area.minX - 2, height: bounds.height)
+        let pasteWidth: CGFloat = offersPaste ? 42 : 0
+        paste.frame = CGRect(x: panelButton.frame.minX - 42, y: 0, width: 42, height: bounds.height)
+        strip.frame = CGRect(x: area.minX, y: 0, width: panelButton.frame.minX - pasteWidth - area.minX - 2, height: bounds.height)
     }
 
-    func show(control: StickyKey, alt: StickyKey) {
-        for cap in strip.caps {
+    func show(control: StickyKey, alt: StickyKey) { strip.caps.show(control: control, alt: alt) }
+}
+
+extension [KeyCap] {
+    @MainActor func show(control: StickyKey, alt: StickyKey) {
+        for cap in self {
             if cap.key == .ctrl { cap.face = control.face }
             if cap.key == .alt { cap.face = alt.face }
         }
@@ -119,87 +213,117 @@ extension StickyKey {
     }
 }
 
-/// The mini keyboard. Lower than the one of the iPhone, on the smallest one too.
-final class KeyPanelView: UIView {
-    private let combinations = KeyPanel.combinations.map { KeyCap($0, explained: true) }
-    private let navigation = KeyPanel.navigation.map { KeyCap($0, small: true) }
-    private let symbols = KeyStrip(small: true)
-    private let functions = KeyStrip(small: true)
-    private let backspace = KeyCap(.backspace, small: true)
-    private let enter = KeyCap(.enter, small: true)
-    private let paste: UIPasteControl
+/// All keys: groups of four, and above them two buttons that scroll away with them.
+final class KeyGridView: UIScrollView {
+    private let hands: KeyHands
+    private var look: Look
+    private let arrange: UIButton
+    private let password: UIButton
+    private var groups: [[UIView]] = []
+    private(set) var caps: [KeyCap] = []
 
-    init(onPress: @escaping (KeyID) -> Void) {
-        let look = UIPasteControl.Configuration()
-        look.displayMode = .iconOnly
-        look.baseBackgroundColor = Palette.key.ui
-        look.baseForegroundColor = Palette.glow.ui
-        look.cornerStyle = .fixed
-        look.cornerRadius = 8
-        paste = UIPasteControl(configuration: look)
-        super.init(frame: .zero)
-        accessibilityIdentifier = "panel"
-        for cap in combinations + navigation + [backspace, enter] {
-            cap.onPress = onPress
-            cap.gap = UIEdgeInsets(top: 3, left: 2.5, bottom: 3, right: 2.5)
-            addSubview(cap)
+    init(look: Look, hands: KeyHands, onArrange: @escaping () -> Void, onPassword: @escaping () -> Void) {
+        self.hands = hands
+        self.look = look
+        func button(_ title: String, _ symbol: String, _ identifier: String, _ action: @escaping () -> Void) -> UIButton {
+            var style = UIButton.Configuration.filled()
+            style.title = title
+            style.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium))
+            style.imagePadding = 7
+            style.cornerStyle = .fixed
+            style.background.cornerRadius = 10
+            style.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8)
+            style.titleLineBreakMode = .byTruncatingTail
+            style.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { old in
+                var new = old
+                new.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 14, weight: .medium), maximumPointSize: 18)
+                return new
+            }
+            let button = UIButton(configuration: style)
+            button.accessibilityIdentifier = identifier
+            button.addAction(UIAction { _ in
+                Feedback.keyPressed()
+                action()
+            }, for: .touchUpInside)
+            return button
         }
-        symbols.show(KeyPanel.symbols, onPress: onPress)
-        functions.show(KeyPanel.functions, onPress: onPress)
-        for cap in symbols.caps + functions.caps { cap.gap = UIEdgeInsets(top: 3, left: 2.5, bottom: 3, right: 2.5) }
-        paste.accessibilityIdentifier = "key.paste"
-        for part in [symbols, functions, paste] { addSubview(part) }
+        arrange = button(T("Arrange"), "slider.horizontal.3", "panel.arrange", onArrange)
+        password = button(T("Password"), "key.horizontal", "panel.password", onPassword)
+        super.init(frame: .zero)
+        accessibilityIdentifier = "panel.keys"
+        delaysContentTouches = false
+        scrollsToTop = false
+        showsVerticalScrollIndicator = false
+        alwaysBounceVertical = true
+        contentInsetAdjustmentBehavior = .never
+        groups = KeyPanel.groups.map { group in
+            group.map { key in
+                guard key != .paste else { return PasteCap(.box, "panel.paste") }
+                let cap = KeyCap(key, .box, look: look)
+                cap.accessibilityIdentifier = "panel.\(key.rawValue)"
+                cap.onPress = hands.press
+                caps.append(cap)
+                return cap
+            }
+        }
+        addSubview(arrange)
+        addSubview(password)
+        groups.joined().forEach(addSubview)
+        paint(look)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Who gets what is pasted.
-    var pasteTarget: (any UIPasteConfigurationSupporting)? {
-        didSet { paste.target = pasteTarget }
-    }
+    override func touchesShouldCancel(in view: UIView) -> Bool { true }
 
-    private func rows(_ width: CGFloat) -> Int { width > 560 ? 3 : 5 }
-
-    static func height(width: CGFloat, window: CGFloat) -> CGFloat {
-        let row: CGFloat = window < 700 ? 40 : 44
-        return CGFloat(width > 560 ? 3 : 5) * row + 4
+    func paint(_ look: Look) {
+        self.look = look
+        for button in [arrange, password] {
+            button.configuration?.baseBackgroundColor = look.key.ui
+            button.configuration?.baseForegroundColor = look.text.ui
+        }
+        for view in groups.joined() {
+            (view as? KeyCap)?.look = look
+            (view as? PasteCap)?.show(look, target: hands.pasteTarget())
+        }
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let below = 4 + max(safeAreaInsets.bottom - 10, 0)
-        let area = bounds.inset(by: UIEdgeInsets(top: 0, left: max(safeAreaInsets.left, 4), bottom: below, right: max(safeAreaInsets.right, 4)))
-        let height = area.height / CGFloat(rows(bounds.width))
-        func line(_ number: Int) -> CGRect { CGRect(x: area.minX, y: CGFloat(number) * height, width: area.width, height: height) }
-        func share(_ views: [UIView], in line: CGRect) {
-            let width = line.width / CGFloat(views.count)
-            for (number, view) in views.enumerated() {
-                view.frame = CGRect(x: line.minX + CGFloat(number) * width, y: line.minY, width: width, height: line.height)
-            }
-        }
-        func split(_ line: CGRect, right: CGFloat) -> (CGRect, CGRect) {
-            let parts = line.divided(atDistance: right, from: .maxXEdge)
-            return (parts.remainder, parts.slice)
-        }
+        guard bounds.width > 100 else { return }
+        let isWide = KeyPanel.groupsInARow(width: bounds.width) > 2
+        let inARow = CGFloat(KeyPanel.groupsInARow(width: bounds.width))
+        let edge: CGFloat = 11, between: CGFloat = 16, space: CGFloat = 6
+        // On an iPad the keys would become very wide, there they stay together in the middle.
+        let width = min(bounds.width - 2 * edge, 1000)
+        let left = (bounds.width - width) / 2
+        let group = (width - (inARow - 1) * between) / inARow
+        let key = (group - 3 * space) / 4
+        let height: CGFloat = bounds.height > 380 ? 42 : 36
+        var y: CGFloat = 8
 
-        if rows(bounds.width) == 3 {
-            share(combinations, in: line(0))
-            let (left, right) = split(line(1), right: line(1).width * 0.52)
-            symbols.frame = left
-            share(navigation as [UIView] + [paste], in: right)
-            let (keys, edge) = split(line(2), right: 150)
-            functions.frame = keys
-            share([backspace, enter], in: edge)
-        } else {
-            share(Array(combinations.prefix(5)), in: line(0))
-            share(Array(combinations.suffix(5)), in: line(1))
-            share(navigation as [UIView] + [paste], in: line(2))
-            symbols.frame = line(3)
-            let (keys, edge) = split(line(4), right: 116)
-            functions.frame = keys
-            share([backspace, enter], in: edge)
+        let half = (width - between) / 2
+        arrange.frame = CGRect(x: left, y: y, width: half, height: height)
+        password.frame = CGRect(x: left + half + between, y: y, width: half, height: height)
+        y += height + space + (isWide ? 0 : 1)
+
+        // The gaps belong to the keys, so that no tap falls between them.
+        let gap = UIEdgeInsets(top: space / 2, left: space / 2, bottom: space / 2, right: space / 2)
+        for row in KeyPanel.rows(width: bounds.width).indices {
+            for place in 0..<Int(inARow) {
+                let number = row * Int(inARow) + place
+                guard groups.indices.contains(number) else { continue }
+                let x = left + CGFloat(place) * (group + between)
+                for (index, view) in groups[number].enumerated() {
+                    (view as? KeyCap)?.gap = gap
+                    (view as? PasteCap)?.gap = gap
+                    view.frame = CGRect(x: x + CGFloat(index) * (key + space), y: y, width: key, height: height).insetBy(dx: -space / 2, dy: -space / 2)
+                }
+            }
+            y += height + space
         }
-        paste.frame = paste.frame.insetBy(dx: 2.5, dy: 3)
+        let size = CGSize(width: bounds.width, height: y + max(window?.safeAreaInsets.bottom ?? 0, 10) + 6)
+        if contentSize != size { contentSize = size }
     }
 }
 
@@ -212,7 +336,6 @@ final class ReadingBar: UIView {
         showButton = GroundButton("keyboard", T("Show the keyboard"), "keys.show", action: onShow)
         super.init(frame: .zero)
         title.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 13, weight: .medium), maximumPointSize: 17)
-        title.textColor = Palette.heather.ui
         for part in [title, showButton] { addSubview(part) }
     }
 
@@ -221,6 +344,11 @@ final class ReadingBar: UIView {
     var name: String? { didSet { title.text = name } }
     /// Only so high, the home bar of the iPhone lies below.
     static let height: CGFloat = 30
+
+    func paint(_ look: Look) {
+        title.textColor = look.quiet.ui
+        showButton.paint(look)
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()

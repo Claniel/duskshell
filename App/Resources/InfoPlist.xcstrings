@@ -7,13 +7,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Face ID opens your saved servers, if you switch the lock on."
+            "value": "Face ID opens your saved servers, if you switch the lock on, and types a saved password when you ask for it."
           }
         },
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Face ID отваря запазените ти сървъри, ако включиш заключването."
+            "value": "Face ID отваря запазените ти сървъри, ако включиш заключването, и пуска запазена парола, когато я поискаш."
           }
         }
       }

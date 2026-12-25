@@ -6,30 +6,47 @@ extension View {
     /// What all lists and forms on the sky share.
     func screenLook(_ title: String) -> some View {
         scrollContentBackground(.hidden)
-            .background(Color.sky.ignoresSafeArea())
+            .background(Color.night.ignoresSafeArea())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.sky, for: .navigationBar)
+            .toolbarBackground(Color.night, for: .navigationBar)
     }
 }
 
+/// What lies behind the settings.
+enum SettingsPage: Hashable {
+    case row, themes, keys, help, privacy, thanks
+    case licence(name: String, file: String)
+}
+
 struct SettingsScreen: View {
+    @Binding var pages: [SettingsPage]
     @Environment(AppSettings.self) private var settings
-    @Environment(\.dismiss) private var dismiss
     @State private var needsCode = false
 
     var body: some View {
         @Bindable var settings = settings
-        NavigationStack {
+        NavigationStack(path: $pages) {
             Form {
+                Section { EmptyView() } header: {
+                    ListTitle(title: T("Settings")) {}.textCase(nil).padding(.horizontal, -4).padding(.bottom, -8)
+                }
                 Group {
-                    Section(T("Letters")) {
+                    Section(T("Letters and colours")) {
+                        NavigationLink(value: SettingsPage.themes) {
+                            LabeledContent(T("Theme")) { Text(settings.theme.title).foregroundStyle(Color.mist) }
+                        }
+                        .accessibilityIdentifier("settings.themes")
                         Stepper(value: $settings.letterSize, in: AppSettings.letterSizes, step: 1) {
                             LabeledContent(T("Size"), value: settings.letterSize.formatted(.number))
                         }
                         .accessibilityIdentifier("settings.size")
                         Text(verbatim: "root@web:~# ls  абвгд  0Oo 1lI")
-                            .font(.custom(Mono.regular, fixedSize: settings.letterSize)).foregroundStyle(Color.moon).lineLimit(1)
+                            .font(.custom(Mono.regular, fixedSize: settings.letterSize)).foregroundStyle(settings.look.text.color).lineLimit(1)
+                            .padding(.horizontal, 20)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .background(settings.look.ground.color)
+                            .listRowInsets(EdgeInsets())
                             .accessibilityHidden(true)
                         Picker(T("Cursor"), selection: $settings.cursor) {
                             Text(T("Block")).tag(AppSettings.Cursor.block)
@@ -39,7 +56,7 @@ struct SettingsScreen: View {
                         Toggle(T("Cursor blinks"), isOn: $settings.cursorBlinks)
                     }
                     Section(T("Keys and fingers")) {
-                        NavigationLink(T("Arrange the key row")) { KeyRowEditor() }
+                        NavigationLink(T("Arrange the key row"), value: SettingsPage.row)
                             .accessibilityIdentifier("settings.row")
                         Picker(T("Double tap"), selection: $settings.doubleTap) {
                             Text("Tab").tag(AppSettings.DoubleTap.tab)
@@ -59,18 +76,18 @@ struct SettingsScreen: View {
                         Toggle(T("Lock with %@", Lock.name), isOn: lock)
                             .accessibilityIdentifier("settings.lock")
                         Toggle(T("Screen stays on while connected"), isOn: $settings.staysAwake)
-                        NavigationLink(T("Keys for logging in")) { KeysScreen(chosen: nil) }
+                        NavigationLink(T("Keys for logging in"), value: SettingsPage.keys)
                     } header: {
                         Text(T("Safety"))
                     } footer: {
                         Text(T("If that does not work, the phone asks for its code.")).foregroundStyle(Color.mist)
                     }
                     Section {
-                        NavigationLink(T("Help")) { HelpView(isSheet: false) }
+                        NavigationLink(T("Help"), value: SettingsPage.help)
                             .accessibilityIdentifier("settings.help")
-                        NavigationLink(T("Privacy")) { PrivacyScreen() }
+                        NavigationLink(T("Privacy"), value: SettingsPage.privacy)
                             .accessibilityIdentifier("settings.privacy")
-                        NavigationLink(T("Thanks and licences")) { ThanksScreen() }
+                        NavigationLink(T("Thanks and licences"), value: SettingsPage.thanks)
                             .accessibilityIdentifier("settings.thanks")
                         Link(destination: AppInfo.page) {
                             HStack {
@@ -84,21 +101,28 @@ struct SettingsScreen: View {
                         Text(verbatim: "\(AppInfo.name) \(AppInfo.version) (\(AppInfo.build))").foregroundStyle(Color.mist)
                     }
                 }
-                .listRowBackground(Color.lift)
+                .listRowBackground(Color.card)
                 .foregroundStyle(Color.moon)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: FloatingBar.room) }
             .screenLook(T("Settings"))
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: SettingsPage.self) { page in
+                switch page {
+                case .row: KeyRowEditor()
+                case .themes: ThemesScreen()
+                case .keys: KeysScreen(chosen: nil)
+                case .help: HelpView(isSheet: false)
+                case .privacy: PrivacyScreen()
+                case .thanks: ThanksScreen()
+                case .licence(let name, let file): LicenceText(name: name, file: file)
+                }
+            }
             .alert(T("The phone has no code"), isPresented: $needsCode) {
                 Button(T("OK")) {}
             } message: { Text(T("Set one in the settings of the phone first. Without it there is nothing that could lock the app.")) }
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(T("Done")) { dismiss() }.accessibilityIdentifier("settings.done")
-                }
-            }
         }
         .tint(.glow)
-        .presentationBackground(Color.sky)
     }
 
     /// Switching it on and off both need the face, otherwise anybody could switch it off.
@@ -115,9 +139,27 @@ struct SettingsScreen: View {
     }
 }
 
+/// The same themes as in the panel, for whoever looks for them here.
+struct ThemesScreen: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                LetterSize()
+                ThemeGrid()
+            }
+            .padding(16)
+            .frame(maxWidth: 700)
+            .frame(maxWidth: .infinity)
+        }
+        .screenLook(T("Theme"))
+    }
+}
+
 /// The keys above the keyboard, in the order that somebody likes.
 struct KeyRowEditor: View {
+    var isSheet = false
     @Environment(AppSettings.self) private var settings
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
@@ -144,7 +186,7 @@ struct KeyRowEditor: View {
                             Image(systemName: "plus.circle.fill").foregroundStyle(Color.glow)
                         }
                     }
-                    .listRowBackground(Color.lift)
+                    .listRowBackground(Color.card)
                 }
             } header: {
                 Text(T("More keys")).foregroundStyle(Color.mist)
@@ -153,10 +195,17 @@ struct KeyRowEditor: View {
                 Button(T("Back to the usual row")) { withAnimation { settings.keyRow = KeyRow() } }
                     .foregroundStyle(Color.glow)
             }
-            .listRowBackground(Color.lift)
+            .listRowBackground(Color.card)
         }
         .environment(\.editMode, .constant(.active))
         .screenLook(T("Key row"))
+        .toolbar {
+            if isSheet {
+                ToolbarItem(placement: .confirmationAction) { Button(T("Done")) { dismiss() }.accessibilityIdentifier("row.done") }
+            }
+        }
+        .tint(.glow)
+        .presentationBackground(Color.night)
     }
 
     private func label(_ key: KeyID) -> some View {
@@ -167,7 +216,7 @@ struct KeyRowEditor: View {
             .foregroundStyle(Color.moon).frame(minWidth: 52, alignment: .leading)
             Text(key.spoken == key.label ? "" : key.spoken).font(.footnote).foregroundStyle(Color.mist)
         }
-        .listRowBackground(Color.lift)
+        .listRowBackground(Color.card)
         .accessibilityElement(children: .combine)
     }
 }
@@ -188,11 +237,11 @@ enum Lock {
 
     static var isPossible: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
 
-    static func ask() async -> Bool {
+    static func ask(_ reason: String = T("To open your servers")) async -> Bool {
         let context = LAContext()
         var error: NSError?
         // A phone without a code cannot protect anything, so nobody may be locked out there.
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return true }
-        return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: T("To open your servers"))) ?? false
+        return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
     }
 }

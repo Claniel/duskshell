@@ -5,50 +5,44 @@ import UIKit
 /// or swipe the row. Arrows and delete go on while they are held.
 final class KeyCap: UIControl {
     enum Face: Equatable { case plain, once, locked }
+    /// In the row above the keyboard there are only letters in the accent colour. In the panel each key has a surface.
+    enum Style { case letter, box }
 
     let key: KeyID
     var face: Face = .plain { didSet { if face != oldValue { paint() } } }
+    var look: Look { didSet { if look != oldValue { paint() } } }
     var onPress: ((KeyID) -> Void)?
 
+    private let style: Style
     private let cap = UIView()
     private let name = UILabel()
-    private let word = UILabel()
     private let bar = UIView()
     private var repeating: Task<Void, Never>?
     private var hasRepeated = false
 
-    /// `explained`: with a word below that says what the key does.
-    init(_ key: KeyID, explained: Bool = false, small: Bool = false) {
+    init(_ key: KeyID, _ style: Style, look: Look) {
         self.key = key
+        self.style = style
+        self.look = look
         super.init(frame: .zero)
 
         cap.isUserInteractionEnabled = false
-        cap.layer.cornerRadius = 8
+        cap.layer.cornerRadius = style == .box ? 9 : 10
         cap.layer.cornerCurve = .continuous
         addSubview(cap)
 
         name.text = key.label
         name.textAlignment = .center
         name.adjustsFontSizeToFitWidth = true
-        name.minimumScaleFactor = 0.7
-        name.font = Mono.font(Mono.regular, Self.letterSize(key, small: small || explained))
+        name.minimumScaleFactor = 0.6
+        name.font = Mono.font(Mono.regular, Self.letterSize(key, style))
         if let symbol = key.symbol {
-            let look = UIImage.SymbolConfiguration(pointSize: 16, weight: .regular)
-            if let image = UIImage(systemName: symbol, withConfiguration: look) {
+            let look = UIImage.SymbolConfiguration(pointSize: 15, weight: .regular)
+            if let image = UIImage(systemName: symbol, withConfiguration: look)?.withRenderingMode(.alwaysTemplate) {
                 name.attributedText = NSAttributedString(attachment: NSTextAttachment(image: image))
             }
         }
         cap.addSubview(name)
-
-        if explained {
-            word.text = key.word
-            word.textAlignment = .center
-            word.font = .systemFont(ofSize: 11, weight: .medium)
-            word.adjustsFontSizeToFitWidth = true
-            word.minimumScaleFactor = 0.8
-            cap.addSubview(word)
-        }
-        bar.backgroundColor = Palette.ground.ui
         bar.layer.cornerRadius = 1
         bar.isHidden = true
         cap.addSubview(bar)
@@ -66,19 +60,17 @@ final class KeyCap: UIControl {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Drawn smaller than it can be hit.
-    var gap = UIEdgeInsets(top: 5, left: 2.5, bottom: 5, right: 2.5) { didSet { setNeedsLayout() } }
+    /// How much smaller it is drawn than it can be hit.
+    var gap = UIEdgeInsets(top: 6, left: 1.5, bottom: 6, right: 1.5) { didSet { setNeedsLayout() } }
 
-    var wantedWidth: CGFloat {
-        let text = name.intrinsicContentSize.width
-        return max(key.label.count > 1 ? text + 14 : 34, 34) + gap.left + gap.right
-    }
+    /// In the row.
+    var wantedWidth: CGFloat { max(name.intrinsicContentSize.width + 11, 28) + gap.left + gap.right }
 
-    private static func letterSize(_ key: KeyID, small: Bool) -> CGFloat {
-        switch key.label.count {
-        case 1: small ? 16 : 17
-        case 2: 14
-        default: small ? 12.5 : 13.5
+    private static func letterSize(_ key: KeyID, _ style: Style) -> CGFloat {
+        let count = key.label.count
+        switch style {
+        case .letter: return count == 1 ? 17 : 14.5
+        case .box: return count == 1 ? 15.5 : count == 2 ? 14 : 12.5
         }
     }
 
@@ -86,36 +78,29 @@ final class KeyCap: UIControl {
         super.layoutSubviews()
         cap.frame = bounds.inset(by: gap)
         let size = cap.bounds.size
-        if word.superview != nil {
-            let all = name.font.lineHeight + word.font.lineHeight - 1
-            let top = max(0, (size.height - all) / 2)
-            name.frame = CGRect(x: 2, y: top, width: size.width - 4, height: name.font.lineHeight)
-            word.frame = CGRect(x: 2, y: name.frame.maxY - 1, width: size.width - 4, height: word.font.lineHeight)
-        } else {
-            name.frame = CGRect(x: 2, y: 0, width: size.width - 4, height: size.height)
-        }
-        bar.frame = CGRect(x: size.width / 2 - 7, y: size.height - 6, width: 14, height: 2)
+        name.frame = CGRect(x: 1, y: 0, width: size.width - 2, height: size.height)
+        bar.frame = CGRect(x: size.width / 2 - 7, y: size.height - 5.5, width: 14, height: 2)
     }
 
     override var isHighlighted: Bool { didSet { if isHighlighted != oldValue { paint() } } }
 
     private func paint() {
+        let plain: UIColor = style == .box ? look.key.ui : .clear
+        cap.layer.borderWidth = 0
         switch face {
         case .plain:
-            cap.backgroundColor = (isHighlighted ? Palette.pressed : Palette.key).ui
-            name.textColor = Palette.moon.ui
-            cap.layer.borderWidth = 0
+            cap.backgroundColor = isHighlighted ? look.pressed.ui : plain
+            name.textColor = (style == .box ? look.text : look.accent).ui
         case .once:
-            cap.backgroundColor = Palette.key.ui
-            name.textColor = Palette.glow.ui
+            cap.backgroundColor = isHighlighted ? look.pressed.ui : look.key.ui
+            name.textColor = look.accent.ui
             cap.layer.borderWidth = 2
-            cap.layer.borderColor = Palette.glow.ui.cgColor
+            cap.layer.borderColor = look.accent.ui.cgColor
         case .locked:
-            cap.backgroundColor = Palette.glow.ui
-            name.textColor = Palette.ground.ui
-            cap.layer.borderWidth = 0
+            cap.backgroundColor = look.accent.ui
+            name.textColor = look.onAccent.ui
         }
-        word.textColor = isHighlighted ? Palette.moon.ui : Palette.heather.ui
+        bar.backgroundColor = look.onAccent.ui
         bar.isHidden = face != .locked
         if key == .ctrl || key == .alt {
             accessibilityValue = face == .plain ? T("off") : face == .once ? T("on for the next key") : T("stays on")
@@ -155,6 +140,51 @@ final class KeyCap: UIControl {
     }
 }
 
+/// The key that pastes. iOS makes it itself, then nobody is asked each time whether pasting is allowed.
+final class PasteCap: UIView {
+    private var control: UIPasteControl?
+    private let style: KeyCap.Style
+    private let identifier: String
+    private weak var target: UIResponder?
+    private var look: Look?
+
+    init(_ style: KeyCap.Style, _ identifier: String) {
+        self.style = style
+        self.identifier = identifier
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// Its colours cannot be changed afterwards, so another theme needs another one.
+    func show(_ look: Look, target: UIResponder?) {
+        guard look != self.look || target !== self.target else { return }
+        self.look = look
+        self.target = target
+        control?.removeFromSuperview()
+        let options = UIPasteControl.Configuration()
+        options.displayMode = .iconOnly
+        options.baseBackgroundColor = (style == .box ? look.key : look.ground).ui
+        options.baseForegroundColor = (style == .box ? look.text : look.accent).ui
+        options.cornerStyle = .fixed
+        options.cornerRadius = 9
+        let new = UIPasteControl(configuration: options)
+        new.target = target
+        new.accessibilityIdentifier = identifier
+        addSubview(new)
+        control = new
+        setNeedsLayout()
+    }
+
+    var gap = UIEdgeInsets(top: 6, left: 1.5, bottom: 6, right: 1.5) { didSet { setNeedsLayout() } }
+    static let width: CGFloat = 46
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        control?.frame = bounds.inset(by: gap)
+    }
+}
+
 extension KeyID {
     /// Drawn instead of the label, where the font has no good sign.
     var symbol: String? {
@@ -165,7 +195,7 @@ extension KeyID {
         }
     }
 
-    /// The word on the mini keyboard. Short, it has to fit on a fifth of the smallest iPhone.
+    /// What a combination does. VoiceOver says it, and it stands in the help.
     var word: String {
         switch self {
         case .controlC: T("stop")
@@ -178,6 +208,16 @@ extension KeyID {
         case .controlW: T("cut word")
         case .controlU: T("cut line")
         case .controlK: T("cut rest")
+        case .controlS: T("save, or stand still")
+        case .controlX: T("leave nano")
+        case .controlG: T("give up")
+        case .controlN: T("next one")
+        case .controlP: T("the one before")
+        case .controlO: T("save in nano")
+        case .controlB: T("one letter back, or the key of tmux")
+        case .controlF: T("one letter on")
+        case .controlY: T("put back what was cut")
+        case .controlV: T("a page down")
         default: ""
         }
     }
@@ -202,6 +242,7 @@ extension KeyID {
         case .delete: return "Delete"
         case .backspace: return T("Delete backwards")
         case .enter: return T("Return")
+        case .paste: return T("Paste")
         default:
             if case .control(let letter) = kind { return "Control \(letter.uppercased()), \(word)" }
             return label

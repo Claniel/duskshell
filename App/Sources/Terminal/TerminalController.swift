@@ -7,17 +7,21 @@ import UIKit
 enum GroundMode: Equatable {
     /// Key row and the keyboard of the iPhone.
     case typing
-    /// Key row and the mini keyboard.
+    /// The four tabs, where the keyboard was, in the same height.
     case panel
     /// Only the line. Everything else belongs to the text.
     case reading
 }
 
-/// The terminal, the horizon and the ground below it.
+/// The terminal, the horizon, and what the fingers press below it.
 final class TerminalController: UIViewController {
+    /// A finger pulls the terminal away from the left edge.
+    enum Pulled { case by(CGFloat), back, away }
+
     private(set) var session: Session?
     private(set) var mode: GroundMode = .typing
     var onMode: ((GroundMode) -> Void)?
+    var onPull: ((Pulled) -> Void)?
 
     private let place = UIView()
     private let horizon = HorizonView()
@@ -26,76 +30,109 @@ final class TerminalController: UIViewController {
     private var strip: UIHostingController<StateStrip>?
     private var stripBox = UIView()
     private lazy var keyRow = KeyRowView(
-        onPanel: { [weak self] in self?.go(self?.mode == .panel ? .typing : .panel) },
+        onPanel: { [weak self] in self?.go(.panel) },
         onHide: { [weak self] in self?.go(.reading) })
-    private lazy var panel = KeyPanelView { [weak self] in self?.press($0) }
+    private let model = PanelModel()
+    private lazy var tabs = UIHostingController(rootView: PanelTabs(model: model))
+    private lazy var panel = UIHostingController(rootView: PanelBody(model: model))
     private lazy var readingBar = ReadingBar { [weak self] in self?.go(.typing) }
     private let endButton = UIButton(configuration: .filled())
     private let sizeLabel = UILabel()
     private var hideSizeLabel: Task<Void, Never>?
 
+    /// The lower edge of the keys follows the keyboard, lies at the edge of the screen, or stands above the keyboard
+    /// that belongs to a search field.
     private var aboveKeyboard: NSLayoutConstraint!
     private var atTheBottom: NSLayoutConstraint!
+    private var aboveSearch: NSLayoutConstraint!
+    /// The text ends above the keys. While somebody searches, the panel rises over it and the text stays where it is.
+    private var textAboveKeys: NSLayoutConstraint!
+    private var textStays: NSLayoutConstraint!
     private var panelHeight: NSLayoutConstraint!
     private var readingHeight: NSLayoutConstraint!
     private var padHeight: NSLayoutConstraint!
     private var topGap: NSLayoutConstraint!
     private let pad = UIView()
     private var shownRow: KeyRow?
+    private var shownLook: Look?
     private var watching = 0
     /// Nothing can be typed any more, so there is no need for keys.
     private var isDead = false
+    /// The keyboard is on its way up over the panel. Until it is there, the panel keeps the place.
+    private var isArriving = false
+    private var arrival: Task<Void, Never>?
+    private var isRaised = false
+    private var keyboardHeight: CGFloat = 0
     private let noKeyboard = UIView(frame: .zero)
+    private let settings = AppSettings.shared
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Palette.sky.ui
-        ground.backgroundColor = Palette.ground.ui
         place.clipsToBounds = true
+
+        model.hands = KeyHands(press: { [weak self] in self?.press($0) }, pasteTarget: { [weak self] in self?.session?.terminal })
+        model.onKeyboard = { [weak self] in self?.go(.typing) }
+        model.onSearch = { [weak self] in self?.search($0) }
+        model.onPassword = { [weak self] in self?.password() }
 
         stack.axis = .vertical
         for part in [place, ground, stack, horizon, sizeLabel] {
             part.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(part)
         }
-        for part in [keyRow, panel, readingBar, pad] { stack.addArrangedSubview(part) }
+        for host in [tabs, panel] as [UIViewController] { addChild(host) }
+        tabs.safeAreaRegions = []
+        panel.safeAreaRegions = []
+        tabs.sizingOptions = []
+        panel.sizingOptions = []
+        let tabsBox = SidesOnly(tabs.view), panelBox = SidesOnly(panel.view)
+        for part in [keyRow, tabsBox, panelBox, readingBar, pad] { stack.addArrangedSubview(part) }
+        for host in [tabs, panel] as [UIViewController] {
+            host.view.backgroundColor = .clear
+            host.didMove(toParent: self)
+        }
 
         sizeLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 15, weight: .semibold)
-        sizeLabel.textColor = Palette.moon.ui
-        sizeLabel.backgroundColor = Palette.ground.ui
         sizeLabel.textAlignment = .center
-        sizeLabel.layer.cornerRadius = 10
+        sizeLabel.layer.cornerRadius = 12
         sizeLabel.clipsToBounds = true
         sizeLabel.alpha = 0
 
         endButton.configuration?.image = UIImage(
             systemName: "arrow.down.to.line", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
-        endButton.configuration?.baseBackgroundColor = Palette.key.ui
-        endButton.configuration?.baseForegroundColor = Palette.glow.ui
         endButton.configuration?.cornerStyle = .capsule
         endButton.accessibilityLabel = T("Back to the end")
         endButton.accessibilityIdentifier = "scroll.end"
         endButton.alpha = 0
         endButton.translatesAutoresizingMaskIntoConstraints = false
         endButton.addAction(UIAction { [weak self] _ in self?.session?.terminal.backToTheEnd() }, for: .touchUpInside)
-        view.addSubview(endButton)
+        view.insertSubview(endButton, aboveSubview: place)
+
+        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(pulledFromTheEdge))
+        edge.edges = .left
+        edge.delegate = self
+        view.addGestureRecognizer(edge)
 
         aboveKeyboard = stack.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         atTheBottom = stack.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        panelHeight = panel.heightAnchor.constraint(equalToConstant: 200)
+        aboveSearch = stack.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        textAboveKeys = place.bottomAnchor.constraint(equalTo: stack.topAnchor, constant: -HorizonView.line - 1.5)
+        textStays = place.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        panelHeight = panelBox.heightAnchor.constraint(equalToConstant: 300)
         readingHeight = readingBar.heightAnchor.constraint(equalToConstant: ReadingBar.height)
-        topGap = place.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+        topGap = place.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: PillBar.height)
         padHeight = pad.heightAnchor.constraint(equalToConstant: 0)
         let safe = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             topGap,
             place.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 6),
             place.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -4),
-            place.bottomAnchor.constraint(equalTo: stack.topAnchor, constant: -HorizonView.line - 1),
+            textAboveKeys,
 
             stack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             aboveKeyboard,
+            tabsBox.heightAnchor.constraint(equalToConstant: PanelTabs.height),
             panelHeight,
             readingHeight,
             padHeight,
@@ -120,10 +157,23 @@ final class TerminalController: UIViewController {
             sizeLabel.widthAnchor.constraint(equalToConstant: 180),
             sizeLabel.heightAnchor.constraint(equalToConstant: 40),
         ])
+        self.tabsBox = tabsBox
+        self.panelBox = panelBox
         arrange()
+        paint()
         showKeys()
         watch()
+
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keyboardIsThere), name: UIResponder.keyboardDidShowNotification, object: nil)
+        center.addObserver(self, selector: #selector(keyboardMoves), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        center.addObserver(self, selector: #selector(clipboardChanged), name: UIPasteboard.changedNotification, object: nil)
+        center.addObserver(self, selector: #selector(clipboardChanged), name: UIApplication.didBecomeActiveNotification, object: nil)
+        clipboardChanged()
     }
+
+    private var tabsBox: UIView!
+    private var panelBox: UIView!
 
     /// On a lying iPad iOS 26 counts the keyboard without the round rim above the letters, and the keys would lie half behind it.
     private func keepClearOfTheRim() {
@@ -140,7 +190,11 @@ final class TerminalController: UIViewController {
         loadViewIfNeeded()
         guard new.id != session?.id else { return }
         let old = session
+        let step = Self.direction(from: old, to: new)
+        let picture = step == 0 ? nil : place.snapshotView(afterScreenUpdates: false)
         session = new
+        model.isSearching = false
+        model.session = new
         let terminal = new.terminal
         terminal.frame = place.bounds
         terminal.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -148,10 +202,11 @@ final class TerminalController: UIViewController {
         terminal.onSticky = { [weak self] in self?.showSticky() }
         terminal.onCursor = { [weak self] in self?.moveLight($0) }
         terminal.onLetterSize = { [weak self] in self?.tellSize($0) }
-        panel.pasteTarget = terminal
+        terminal.onPaste = { [weak self] in self?.pasted() }
         terminal.pasteConfiguration = UIPasteConfiguration(forAccepting: NSString.self)
         focus()
         old?.terminal.removeFromSuperview()
+        slide(picture, step)
 
         strip?.view.removeFromSuperview()
         strip?.removeFromParent()
@@ -177,19 +232,48 @@ final class TerminalController: UIViewController {
             host.view.trailingAnchor.constraint(equalTo: stripBox.safeAreaLayoutGuide.trailingAnchor),
         ])
 
+        shownLook = nil
+        paint()
         showSticky()
         watch()
         view.setNeedsLayout()
     }
 
+    /// 1: the new one lies to the right, -1: to the left, 0: nothing to slide.
+    private static func direction(from old: Session?, to new: Session) -> CGFloat {
+        guard let old, !UIAccessibility.isReduceMotionEnabled else { return 0 }
+        let open = SessionManager.shared.open
+        guard let a = open.firstIndex(where: { $0.id == old.id }), let b = open.firstIndex(where: { $0.id == new.id }) else { return 0 }
+        // From the last one to the first it goes on in the same direction, so that a swipe always feels like a swipe.
+        if open.count > 2, abs(a - b) == open.count - 1 { return a > b ? 1 : -1 }
+        return b > a ? 1 : -1
+    }
+
+    private func slide(_ picture: UIView?, _ step: CGFloat) {
+        guard let picture, let terminal = session?.terminal, place.bounds.width > 0 else { return }
+        let way = place.bounds.width + 20
+        picture.frame = place.bounds
+        place.addSubview(picture)
+        terminal.transform = CGAffineTransform(translationX: way * step, y: 0)
+        UIView.animate(springDuration: 0.34, bounce: 0) {
+            terminal.transform = .identity
+            picture.transform = CGAffineTransform(translationX: -way * step, y: 0)
+        } completion: { _ in
+            picture.removeFromSuperview()
+        }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let bottom = view.safeAreaInsets.bottom
-        panelHeight.constant = KeyPanelView.height(width: view.bounds.width, window: view.bounds.height) + max(bottom - 10, 0)
+        rememberKeyboard()
+        panelHeight.constant = isRaised ? raisedHeight : settings.keyboardRoom.height(width: view.bounds.width, window: view.bounds.height, bottom: bottom)
         readingHeight.constant = ReadingBar.height + max(bottom - 16, 0)
         padHeight.constant = bottom
         keepClearOfTheRim()
-        if let session, place.bounds.height > 40, view.window != nil { session.begin() }
+        guard view.window != nil, place.bounds.height > 40 else { return }
+        if mode == .typing, !isDead { SessionManager.shared.area = place.bounds.size }
+        session?.begin()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -197,45 +281,119 @@ final class TerminalController: UIViewController {
         focus()
     }
 
-    // MARK: Keyboard, mini keyboard, nothing
+    // MARK: Keyboard, panel, nothing
 
-    func go(_ new: GroundMode?) {
-        guard let new, new != mode else { return }
+    func go(_ new: GroundMode) {
+        guard new != mode else { return }
+        let old = mode
         mode = new
+        model.isSearching = false
         session?.terminal.unmark()
+        arrival?.cancel()
+        isArriving = old == .panel && new == .typing
         focus()
         arrange()
         onMode?(new)
-        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25, delay: 0, options: [.beginFromCurrentState]) {
-            self.view.layoutIfNeeded()
+        let isStill = UIAccessibility.isReduceMotionEnabled
+        if old == .reading || new == .reading {
+            UIView.animate(withDuration: isStill ? 0 : 0.25, delay: 0, options: [.beginFromCurrentState]) { self.view.layoutIfNeeded() }
+        } else {
+            // The text keeps its place. The keyboard slides away from the panel, or back over it.
+            view.layoutIfNeeded()
+            let bar: UIView = new == .panel ? tabsBox : keyRow
+            bar.alpha = 0
+            UIView.animate(withDuration: isStill ? 0 : 0.22) { bar.alpha = 1 }
         }
-        UIAccessibility.post(notification: .layoutChanged, argument: new == .reading ? readingBar.showButton : keyRow.hideButton)
+        if isArriving {
+            arrival = Task { [weak self] in
+                // With a Bluetooth keyboard none appears on the screen.
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
+                self?.arrived()
+            }
+        }
+        let next: UIView = switch new {
+        case .reading: readingBar.showButton
+        case .typing: keyRow.hideButton
+        case .panel: tabsBox
+        }
+        UIAccessibility.post(notification: .layoutChanged, argument: next)
+    }
+
+    @objc private func keyboardIsThere() { arrived() }
+
+    private func arrived() {
+        guard isArriving else { return }
+        isArriving = false
+        arrival?.cancel()
+        arrange()
+        view.layoutIfNeeded()
+    }
+
+    /// The panel will take the place of the keyboard, so its height is remembered.
+    private func rememberKeyboard() {
+        guard mode == .typing, !isDead, !isArriving, view.window != nil, session?.terminal.isFirstResponder == true else { return }
+        settings.keyboardRoom.saw(view.bounds.maxY - stack.frame.maxY, width: view.bounds.width, window: view.bounds.height)
     }
 
     /// The terminal always has the focus, so that a Bluetooth keyboard works while the one on the screen is hidden.
     func focus() {
-        guard let terminal = session?.terminal, view.window != nil else { return }
+        guard let terminal = session?.terminal, view.window != nil, !model.isSearching else { return }
         terminal.inputView = mode == .typing && !isDead ? nil : noKeyboard
         if terminal.isFirstResponder { terminal.reloadInputViews() } else { _ = terminal.becomeFirstResponder() }
     }
 
     private func arrange() {
-        keyRow.isHidden = mode == .reading || isDead
-        panel.isHidden = mode != .panel || isDead
+        keyRow.isHidden = mode != .typing || isDead
+        tabsBox.isHidden = mode != .panel || isDead
+        panelBox.isHidden = !(mode == .panel || isArriving) || isDead
         readingBar.isHidden = mode != .reading || isDead
         pad.isHidden = !isDead
-        if mode == .typing, !isDead {
-            atTheBottom.isActive = false
-            aboveKeyboard.isActive = true
-        } else {
-            aboveKeyboard.isActive = false
-            atTheBottom.isActive = true
+        let lower: NSLayoutConstraint = isRaised ? aboveSearch : mode == .typing && !isDead && !isArriving ? aboveKeyboard : atTheBottom
+        for one in [aboveKeyboard, atTheBottom, aboveSearch] as [NSLayoutConstraint] where one !== lower { one.isActive = false }
+        lower.isActive = true
+        let text: NSLayoutConstraint = isRaised ? textStays : textAboveKeys
+        (isRaised ? textAboveKeys : textStays).isActive = false
+        text.isActive = true
+    }
+
+    // MARK: Searching in the panel
+
+    private func search(_ begins: Bool) {
+        guard !begins else { return rise() }
+        focus()
+        guard isRaised else { return }
+        isRaised = false
+        arrange()
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25) {
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
         }
-        // Without the title the first row would touch the edge of a phone that has no notch.
-        topGap.constant = mode == .reading ? 5 : 0
-        let isPanel = mode == .panel
-        keyRow.panelButton.change(
-            symbol: isPanel ? "keyboard" : "square.grid.3x2", name: isPanel ? T("Keyboard with letters") : T("Mini keyboard"))
+    }
+
+    /// Room for the field and three or four lines, but never up to the clock.
+    private var raisedHeight: CGFloat {
+        let room = view.bounds.height + aboveSearch.constant - view.safeAreaInsets.top - PillBar.height - PanelTabs.height - 12
+        return max(min(room, 236), 96)
+    }
+
+    @objc private func keyboardMoves(_ note: Notification) {
+        guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+        keyboardHeight = view.bounds.maxY - view.convert(end, from: nil).minY
+        rise()
+    }
+
+    /// The keyboard of the search field and the news that it has the focus can come in any order.
+    private func rise() {
+        guard model.isSearching, mode == .panel, keyboardHeight > 40 else { return }
+        if !isRaised { textStays.constant = place.frame.maxY - view.bounds.maxY }
+        isRaised = true
+        aboveSearch.constant = -keyboardHeight
+        arrange()
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25) {
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
+        }
     }
 
     // MARK: Keys
@@ -253,20 +411,74 @@ final class TerminalController: UIViewController {
             terminal.press(text: text)
         case .special:
             terminal.press(key: key)
+        case .paste:
+            terminal.paste(nil)
         }
     }
 
     private func showKeys() {
-        let row = AppSettings.shared.keyRow
+        let row = settings.keyRow
         guard row != shownRow else { return }
         shownRow = row
-        keyRow.strip.show(row.keys) { [weak self] in self?.press($0) }
+        keyRow.strip.show(row.keys, look: settings.look, hands: model.hands)
         showSticky()
     }
 
     private func showSticky() {
         guard let terminal = session?.terminal else { return }
         keyRow.show(control: terminal.control, alt: terminal.alt)
+        model.grid?.caps.show(control: terminal.control, alt: terminal.alt)
+    }
+
+    // MARK: The clipboard
+
+    /// Something new lies there: the key that pastes it appears in the row. Only whether there is text is asked, not which.
+    @objc private func clipboardChanged() {
+        let board = UIPasteboard.general
+        keyRow.offersPaste = board.changeCount != settings.pastedCount && board.hasStrings
+    }
+
+    private func pasted() {
+        settings.pastedCount = UIPasteboard.general.changeCount
+        keyRow.offersPaste = false
+    }
+
+    // MARK: The password
+
+    /// Types the saved password of this server where it asks for one. Only for the owner of the phone.
+    private func password() {
+        guard let session else { return }
+        guard session.hasPassword else {
+            say(T("There is no password"), session.isPractice
+                ? T("The practice server has none. With your own server this key types its saved password, for sudo.")
+                : T("You log in here with a key. The app has no password that it could type."))
+            return
+        }
+        guard Lock.isPossible else {
+            say(T("The phone has no code"), T("Set one in the settings of the phone first. Without it the app cannot know that it is you."))
+            return
+        }
+        guard !PasswordQuestion.isAsked(in: session.terminal.cursorLine) else { return typePassword(session) }
+        let question = UIAlertController(
+            title: T("Nobody asks for a password here"),
+            message: T("If the server does not ask for it, the password can be seen and stays in the history."), preferredStyle: .alert)
+        question.addAction(UIAlertAction(title: T("Cancel"), style: .cancel))
+        question.addAction(UIAlertAction(title: T("Type it anyway"), style: .destructive) { [weak self] _ in self?.typePassword(session) })
+        present(question, animated: true)
+    }
+
+    private func typePassword(_ session: Session) {
+        Task {
+            guard await Lock.ask(T("To type the password of this server")) else { return }
+            session.typePassword()
+            focus()
+        }
+    }
+
+    private func say(_ title: String, _ text: String) {
+        let note = UIAlertController(title: title, message: text, preferredStyle: .alert)
+        note.addAction(UIAlertAction(title: T("OK"), style: .default))
+        present(note, animated: true)
     }
 
     // MARK: State
@@ -276,6 +488,7 @@ final class TerminalController: UIViewController {
         watching += 1
         let number = watching
         withObservationTracking {
+            paint()
             showState()
             showKeys()
         } onChange: { [weak self] in
@@ -284,6 +497,22 @@ final class TerminalController: UIViewController {
                 self.watch()
             }
         }
+    }
+
+    private func paint() {
+        let look = settings.look
+        guard look != shownLook else { return }
+        shownLook = look
+        view.backgroundColor = look.ground.ui
+        ground.backgroundColor = look.ground.ui
+        horizon.look = look
+        keyRow.paint(look, target: session?.terminal)
+        model.grid?.paint(look)
+        readingBar.paint(look)
+        sizeLabel.textColor = look.text.ui
+        sizeLabel.backgroundColor = look.key.ui
+        endButton.configuration?.baseBackgroundColor = look.key.ui
+        endButton.configuration?.baseForegroundColor = look.accent.ui
     }
 
     private func showState() {
@@ -301,6 +530,7 @@ final class TerminalController: UIViewController {
         if session.phase == .open { moveLight(session.terminal.caretFrame.midX) }
         if isDead == session.isLive {
             isDead = !session.isLive
+            isArriving = false
             arrange()
             focus()
         } else if session.phase == .open, !session.terminal.isFirstResponder {
@@ -327,6 +557,20 @@ final class TerminalController: UIViewController {
         }
     }
 
+    // MARK: Back to the list
+
+    @objc private func pulledFromTheEdge(_ gesture: UIScreenEdgePanGestureRecognizer) {
+        // Measured in the window: this view moves with the finger.
+        let way = max(0, gesture.translation(in: view.window).x)
+        switch gesture.state {
+        case .began, .changed: onPull?(.by(way))
+        case .ended:
+            let speed = gesture.velocity(in: view.window).x
+            onPull?(way > view.bounds.width * 0.35 || (speed > 500 && way > 30) ? .away : .back)
+        default: onPull?(.back)
+        }
+    }
+
     // MARK: Bluetooth keyboard
 
     override var keyCommands: [UIKeyCommand]? {
@@ -345,8 +589,30 @@ final class TerminalController: UIViewController {
     @objc private func previousServer() { SessionManager.shared.step(-1) }
 
     private func change(by step: Double) {
-        let sizes = AppSettings.letterSizes
-        AppSettings.shared.letterSize = min(max(AppSettings.shared.letterSize + step, sizes.lowerBound), sizes.upperBound)
-        tellSize(AppSettings.shared.letterSize)
+        settings.changeLetters(by: step)
+        tellSize(settings.letterSize)
     }
+}
+
+extension TerminalController: UIGestureRecognizerDelegate {
+    /// The text scrolls and marks only when the finger did not come from the edge.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { true }
+}
+
+/// Keeps what lies in it clear of the notch of a lying phone, but lets it reach down to the edge.
+private final class SidesOnly: UIView {
+    init(_ content: UIView) {
+        super.init(frame: .zero)
+        clipsToBounds = true
+        content.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(content)
+        NSLayoutConstraint.activate([
+            content.topAnchor.constraint(equalTo: topAnchor),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
+        ])
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 }

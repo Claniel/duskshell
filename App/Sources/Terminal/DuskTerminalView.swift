@@ -14,6 +14,8 @@ final class DuskTerminalView: TerminalView {
     /// The light on the horizon follows the cursor.
     var onCursor: ((CGFloat) -> Void)?
     var onLetterSize: ((CGFloat) -> Void)?
+    /// What lay on the clipboard is typed now.
+    var onPaste: (() -> Void)?
 
     var control = StickyKey.off { didSet { if control != oldValue { onSticky?() } } }
     var alt = StickyKey.off { didSet { if alt != oldValue { onSticky?() } } }
@@ -37,7 +39,11 @@ final class DuskTerminalView: TerminalView {
     fileprivate let oneTap = UITapGestureRecognizer()
     fileprivate let twoTaps = UITapGestureRecognizer()
     private let hold = UILongPressGestureRecognizer()
-    private let pinch = UIPinchGestureRecognizer()
+    fileprivate let pinch = UIPinchGestureRecognizer()
+    fileprivate let sidePan = UIPanGestureRecognizer()
+    /// Whether two fingers change the letters or push the terminal to the side.
+    private var twoFingers = TwoFingers()
+    private var shownTheme: Theme?
     private var wheel = WheelMotion(step: 40)
     private var wheelPoint = CGPoint.zero
     private var coasting: CADisplayLink?
@@ -55,19 +61,11 @@ final class DuskTerminalView: TerminalView {
             frame: CGRect(x: 0, y: 0, width: 320, height: 400), font: Mono.font(Mono.regular, settings.letterSize), options: options)
 
         inputAccessoryView = nil
-        keyboardAppearance = .dark
         touchLinkActivation = .none
         linkHighlightMode = .hover
         bellStyle = .sound
-        nativeBackgroundColor = Palette.sky.ui
-        nativeForegroundColor = Palette.moon.ui
-        installColors(Palette.ansi.map { SwiftTerm.Color(red8: UInt16($0.red), green8: UInt16($0.green), blue8: UInt16($0.blue)) })
         // Programs choose colours for a black or a white window. Too dark ones are lifted until they can be read.
         minimumContrastRatio = 4.5
-        caretColor = Palette.glow.ui
-        caretTextColor = Palette.sky.ui
-        selectedTextBackgroundColor = Palette.marked.ui
-        selectedTextForegroundColor = Palette.moon.ui
         // SwiftTerm would draw its own small handles under ours.
         selectionHandleColor = .clear
         showsHorizontalScrollIndicator = false
@@ -89,6 +87,7 @@ final class DuskTerminalView: TerminalView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     func apply(_ settings: AppSettings) {
+        wear(settings.theme)
         if abs(font.pointSize - settings.letterSize) > 0.01 { setLetters(settings.letterSize) }
         let style: CursorStyle = switch (settings.cursor, settings.cursorBlinks) {
         case (.block, true): .blinkBlock
@@ -100,6 +99,22 @@ final class DuskTerminalView: TerminalView {
         }
         setCursorStyle(style)
         wheel.step = max(Double(cell.height), 1) * settings.pace.rows
+    }
+
+    /// Also what has been written before changes its colours, programs only name them by number.
+    private func wear(_ theme: Theme) {
+        guard theme != shownTheme else { return }
+        shownTheme = theme
+        nativeBackgroundColor = theme.ground.ui
+        nativeForegroundColor = theme.text.ui
+        installColors(theme.ansi.map { SwiftTerm.Color(red8: UInt16($0.red), green8: UInt16($0.green), blue8: UInt16($0.blue)) })
+        caretColor = theme.cursor.ui
+        caretTextColor = theme.letterOnCursor.ui
+        selectedTextBackgroundColor = theme.marked.ui
+        selectedTextForegroundColor = theme.textOnMarked.ui
+        for handle in [firstHandle, lastHandle] { handle.tone = theme.look.accent.ui }
+        keyboardAppearance = theme.isDark ? .dark : .light
+        if isFirstResponder { reloadInputViews() }
     }
 
     private func setLetters(_ size: CGFloat) {
@@ -169,6 +184,20 @@ final class DuskTerminalView: TerminalView {
 
     override var contentOffset: CGPoint {
         didSet { if contentOffset != oldValue { noticeScrolling() } }
+    }
+
+    /// The line in which the cursor stands, up to the cursor, wherever the person has scrolled to.
+    var cursorLine: String {
+        guard let content = terminalContentSnapshot(region: .history(maximumScrollbackRows: 0)),
+            let row = content.rows.first(where: { $0.absoluteRow == content.cursorRow })
+        else { return "" }
+        return row.cells.prefix(content.cursorColumn).map { $0.isBlank ? " " : $0.text }.joined()
+    }
+
+    /// The last line with something in it, for the list of open terminals.
+    var lastLine: String {
+        let rows = terminalContentSnapshot(region: .history(maximumScrollbackRows: 0))?.rows ?? []
+        return rows.last { !$0.text.allSatisfy(\.isWhitespace) }?.text.trimmingCharacters(in: .whitespaces) ?? ""
     }
 
     /// What stands on the screen, for the tests. VoiceOver reads the terminal line by line, that is SwiftTerm's work.
@@ -250,9 +279,10 @@ final class DuskTerminalView: TerminalView {
     override func paste(_ sender: Any?) {
         unmark()
         if let text = UIPasteboard.general.string { session?.paste(text) }
+        onPaste?()
     }
 
-    /// The paste key of the mini keyboard. It is made by iOS, so there is no question whether pasting is allowed.
+    /// The paste keys. They are made by iOS, so there is no question whether pasting is allowed.
     override func paste(itemProviders: [NSItemProvider]) {
         guard let provider = itemProviders.first(where: { $0.canLoadObject(ofClass: NSString.self) }) else { return }
         _ = provider.loadObject(ofClass: NSString.self) { [weak self] text, _ in
@@ -260,6 +290,7 @@ final class DuskTerminalView: TerminalView {
             Task { @MainActor in
                 self?.unmark()
                 self?.session?.paste(text)
+                self?.onPaste?()
             }
         }
     }
@@ -293,13 +324,16 @@ final class DuskTerminalView: TerminalView {
         twoTaps.numberOfTapsRequired = 2
         hold.minimumPressDuration = 0.35
         wheelPan.maximumNumberOfTouches = 1
+        sidePan.minimumNumberOfTouches = 2
+        sidePan.maximumNumberOfTouches = 2
 
         oneTap.addTarget(self, action: #selector(tappedOnce))
         twoTaps.addTarget(self, action: #selector(tappedTwice))
         hold.addTarget(self, action: #selector(held))
         wheelPan.addTarget(self, action: #selector(turnedWheel))
         pinch.addTarget(self, action: #selector(pinched))
-        for gesture in [oneTap, twoTaps, hold, wheelPan, pinch] {
+        sidePan.addTarget(self, action: #selector(pushedAside))
+        for gesture in [oneTap, twoTaps, hold, wheelPan, pinch, sidePan] {
             gesture.delegate = judge
             addGestureRecognizer(gesture)
         }
@@ -406,8 +440,11 @@ final class DuskTerminalView: TerminalView {
         switch gesture.state {
         case .began:
             pinchStart = font.pointSize
+            if sidePan.state == .possible { twoFingers = TwoFingers() }
             unmark()
         case .changed:
+            let way = sidePan.translation(in: window)
+            guard twoFingers.move(x: way.x, y: way.y, scale: gesture.scale) == .size else { return }
             let sizes = AppSettings.letterSizes
             let wanted = ((pinchStart * gesture.scale) * 2).rounded() / 2
             let size = min(max(wanted, sizes.lowerBound), sizes.upperBound)
@@ -416,6 +453,22 @@ final class DuskTerminalView: TerminalView {
             onLetterSize?(size)
         case .ended, .cancelled:
             AppSettings.shared.letterSize = Double(font.pointSize)
+        default:
+            break
+        }
+    }
+
+    /// Two fingers to the side: the neighbour comes.
+    @objc private func pushedAside(_ gesture: UIPanGestureRecognizer) {
+        let way = gesture.translation(in: window)
+        switch gesture.state {
+        case .began:
+            if pinch.state == .possible { twoFingers = TwoFingers() }
+        case .changed:
+            twoFingers.move(x: way.x, y: way.y, scale: pinch.state == .possible ? 1 : pinch.scale)
+        case .ended:
+            let step = twoFingers.step(x: way.x, velocity: gesture.velocity(in: window).x, width: bounds.width)
+            if step != 0 { SessionManager.shared.step(step) }
         default:
             break
         }
@@ -656,6 +709,12 @@ private final class GestureJudge: NSObject, UIGestureRecognizerDelegate {
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         guard let view else { return false }
         return gesture !== view.wheelPan || view.scroller != .history
+    }
+
+    /// What two fingers mean is only clear after a moment, so both gestures watch until then.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        guard let view else { return false }
+        return gesture === view.sidePan || other === view.sidePan
     }
 
     /// The handles have their own gesture.

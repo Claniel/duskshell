@@ -6,7 +6,6 @@ struct HostKeySheet: View {
     let question: HostKeyQuestion
     let session: Session
     @State private var asksAgain = false
-    @Environment(\.dismiss) private var dismiss
 
     private var address: String { question.port == Server.standardPort ? question.host : "\(question.host):\(question.port)" }
 
@@ -57,11 +56,11 @@ struct HostKeySheet: View {
                 }
             }
             .padding(.horizontal, 24).padding(.vertical, 12)
-            .background(Color.sky)
+            .background(Color.night)
         }
-        .background(Color.sky)
+        .background(Color.night)
         .presentationDetents([.large])
-        .presentationBackground(Color.sky)
+        .presentationBackground(Color.night)
         .confirmationDialog(T("Trust the new key?"), isPresented: $asksAgain, titleVisibility: .visible) {
             Button(T("Trust the new key and log in"), role: .destructive) { answer(true) }
             Button(T("Do not connect"), role: .cancel) { answer(false) }
@@ -70,10 +69,8 @@ struct HostKeySheet: View {
         }
     }
 
-    private func answer(_ trust: Bool) {
-        session.answer(trust: trust)
-        dismiss()
-    }
+    /// The sheet belongs to the question, so it goes away with it.
+    private func answer(_ trust: Bool) { session.answer(trust: trust) }
 
     private func fingerprint(_ title: String, _ key: HostKey) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -89,7 +86,7 @@ struct HostKeySheet: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.lift, in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 10))
         .contextMenu { Button(T("Copy")) { UIPasteboard.general.string = key.fingerprint } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(key.kind), \(key.fingerprint)")

@@ -52,6 +52,40 @@
         }
       }
     },
+    "%d open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d open"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d отворени"
+          }
+        }
+      }
+    },
+    "1 open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 open"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 отворен"
+          }
+        }
+      }
+    },
     "A code from another device, for example. Without it there is no way in.": {
       "extractionState": "manual",
       "localizations": {
@@ -171,6 +205,23 @@
         }
       }
     },
+    "All keys, your commands, the history of the server, and themes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All keys, your commands, the history of the server, and themes."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всички клавиши, твоите команди, историята на сървъра и темите."
+          }
+        }
+      }
+    },
     "All servers": {
       "extractionState": "manual",
       "localizations": {
@@ -184,6 +235,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Всички сървъри"
+          }
+        }
+      }
+    },
+    "Amber": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amber"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кехлибар"
+          }
+        }
+      }
+    },
+    "Apart or together: bigger or smaller letters. Both to the side: the next terminal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apart or together: bigger or smaller letters. Both to the side: the next terminal."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раздалечи ги или ги събери: по-големи или по-малки букви. Плъзни с двата настрани: следващият терминал."
+          }
+        }
+      }
+    },
+    "Arrange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrange"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подреди"
           }
         }
       }
@@ -269,6 +371,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Стрелка нагоре"
+          }
+        }
+      }
+    },
+    "Ask again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask again"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Питай пак"
+          }
+        }
+      }
+    },
+    "Asking the server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking the server"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Питам сървъра"
+          }
+        }
+      }
+    },
+    "Back to all servers. The terminal stays open.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to all servers. The terminal stays open."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Връща към всички сървъри. Терминалът остава отворен."
           }
         }
       }
@@ -409,19 +562,19 @@
         }
       }
     },
-    "Changes to the next open server.": {
+    "Change the command": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Changes to the next open server."
+            "value": "Change the command"
           }
         },
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Минава на следващия отворен сървър."
+            "value": "Промяна на команда"
           }
         }
       }
@@ -494,6 +647,23 @@
         }
       }
     },
+    "Clear the search": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the search"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изчисти търсенето"
+          }
+        }
+      }
+    },
     "Close": {
       "extractionState": "manual",
       "localizations": {
@@ -511,19 +681,53 @@
         }
       }
     },
-    "Connect": {
+    "Command": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect"
+            "value": "Command"
           }
         },
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Свържи"
+            "value": "Команда"
+          }
+        }
+      }
+    },
+    "Commands": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commands"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Команди"
+          }
+        }
+      }
+    },
+    "Commands that you save here are typed with one tap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commands that you save here are typed with one tap."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запазените тук команди се пишат с едно докосване."
           }
         }
       }
@@ -609,6 +813,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Свързвам се с %@"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting…"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свързвам се…"
           }
         }
       }
@@ -732,6 +953,23 @@
         }
       }
     },
+    "Daylight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daylight"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ден"
+          }
+        }
+      }
+    },
     "Delete": {
       "extractionState": "manual",
       "localizations": {
@@ -817,6 +1055,23 @@
         }
       }
     },
+    "Disconnect %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect %@"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прекъсни %@"
+          }
+        }
+      }
+    },
     "Disconnected": {
       "extractionState": "manual",
       "localizations": {
@@ -885,6 +1140,40 @@
         }
       }
     },
+    "Dusk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dusk"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здрач"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редактирай"
+          }
+        }
+      }
+    },
     "End of the marked text": {
       "extractionState": "manual",
       "localizations": {
@@ -936,6 +1225,23 @@
         }
       }
     },
+    "Finished combinations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finished combinations"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готови комбинации"
+          }
+        }
+      }
+    },
     "First visit": {
       "extractionState": "manual",
       "localizations": {
@@ -949,6 +1255,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Първо влизане"
+          }
+        }
+      }
+    },
+    "Green": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зелено"
           }
         }
       }
@@ -1021,6 +1344,23 @@
         }
       }
     },
+    "History": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История"
+          }
+        }
+      }
+    },
     "Hold": {
       "extractionState": "manual",
       "localizations": {
@@ -1068,6 +1408,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ако не се получи, телефонът пита за кода си."
+          }
+        }
+      }
+    },
+    "If the server does not ask for it, the password can be seen and stays in the history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the server does not ask for it, the password can be seen and stays in the history."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ако сървърът не е попитал, паролата ще се вижда и ще остане в историята."
           }
         }
       }
@@ -1293,19 +1650,19 @@
         }
       }
     },
-    "Letters": {
+    "Letters and colours": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letters"
+            "value": "Letters and colours"
           }
         },
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Букви"
+            "value": "Букви и цветове"
           }
         }
       }
@@ -1412,23 +1769,6 @@
         }
       }
     },
-    "Make the letters bigger or smaller.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Make the letters bigger or smaller."
-          }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Правят буквите по-големи или по-малки."
-          }
-        }
-      }
-    },
     "Marks a word. Pull the ends to mark more, then choose Copy. While something is marked, the picture stands still.": {
       "extractionState": "manual",
       "localizations": {
@@ -1446,53 +1786,19 @@
         }
       }
     },
-    "Mini keyboard": {
+    "Menu, and all open terminals": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mini keyboard"
+            "value": "Menu, and all open terminals"
           }
         },
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мини клавиатура"
-          }
-        }
-      }
-    },
-    "Mini keyboard with finished combinations, F keys and signs.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mini keyboard with finished combinations, F keys and signs."
-          }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Мини клавиатура с готови комбинации, F клавиши и знаци."
-          }
-        }
-      }
-    },
-    "More": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More"
-          }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Още"
+            "value": "Меню и всички отворени терминали"
           }
         }
       }
@@ -1531,6 +1837,23 @@
         }
       }
     },
+    "More keys, commands, history, themes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More keys, commands, history, themes"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Още клавиши, команди, история, теми"
+          }
+        }
+      }
+    },
     "Name": {
       "extractionState": "manual",
       "localizations": {
@@ -1548,19 +1871,36 @@
         }
       }
     },
-    "Names, addresses and fingerprints of your servers are stored on this phone. They are part of your own backup, if you make one.": {
+    "Names, addresses and fingerprints of your servers and your saved commands are stored on this phone. They are part of your own backup, if you make one.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Names, addresses and fingerprints of your servers are stored on this phone. They are part of your own backup, if you make one."
+            "value": "Names, addresses and fingerprints of your servers and your saved commands are stored on this phone. They are part of your own backup, if you make one."
           }
         },
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Имената, адресите и отпечатъците на сървърите ти се пазят на този телефон. Влизат в твоето резервно копие, ако правиш такова."
+            "value": "Имената, адресите и отпечатъците на сървърите ти и запазените команди се пазят на този телефон. Влизат в твоето резервно копие, ако правиш такова."
+          }
+        }
+      }
+    },
+    "New command": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New command"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нова команда"
           }
         }
       }
@@ -1599,6 +1939,23 @@
         }
       }
     },
+    "No terminal is open. Tap a server, and it appears here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No terminal is open. Tap a server, and it appears here."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Няма отворен терминал. Докосни сървър и той ще се появи тук."
+          }
+        }
+      }
+    },
     "Nobody answers at this address": {
       "extractionState": "manual",
       "localizations": {
@@ -1612,6 +1969,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Никой не отговаря на този адрес"
+          }
+        }
+      }
+    },
+    "Nobody asks for a password here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody asks for a password here"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тук никой не пита за парола"
           }
         }
       }
@@ -1646,6 +2020,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не е запазено"
+          }
+        }
+      }
+    },
+    "Nothing found": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing found"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нищо не е намерено"
           }
         }
       }
@@ -1735,6 +2126,23 @@
         }
       }
     },
+    "One for each open terminal. A tap opens the menu, a swipe leads to the next one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One for each open terminal. A tap opens the menu, a swipe leads to the next one."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По една за всеки отворен терминал. Докосване отваря менюто, плъзгане води към следващия."
+          }
+        }
+      }
+    },
     "One more proof": {
       "extractionState": "manual",
       "localizations": {
@@ -1748,6 +2156,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Още едно доказателство"
+          }
+        }
+      }
+    },
+    "One more terminal here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more terminal here"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Още един терминал тук"
+          }
+        }
+      }
+    },
+    "One tap types it without running it. Hold it to run it at once. Do not put a password into it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tap types it without running it. Hold it to run it at once. Do not put a password into it."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Едно докосване я пише, без да я изпълни. Задръж я, за да я изпълниш веднага. Не слагай парола в нея."
           }
         }
       }
@@ -2041,6 +2483,23 @@
         }
       }
     },
+    "Run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изпълни"
+          }
+        }
+      }
+    },
     "Safety": {
       "extractionState": "manual",
       "localizations": {
@@ -2109,6 +2568,23 @@
         }
       }
     },
+    "Save as a command": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as a command"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запази като команда"
+          }
+        }
+      }
+    },
     "Screen stays on while connected": {
       "extractionState": "manual",
       "localizations": {
@@ -2156,6 +2632,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Връща към по-стария текст, също в tmux, htop и less. Малката стрелка води обратно в края."
+          }
+        }
+      }
+    },
+    "Search": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Търси"
+          }
+        }
+      }
+    },
+    "Search in the history": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search in the history"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Търси в историята"
           }
         }
       }
@@ -2228,6 +2738,23 @@
         }
       }
     },
+    "Set one in the settings of the phone first. Without it the app cannot know that it is you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set one in the settings of the phone first. Without it the app cannot know that it is you."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Първо сложи код в настройките на телефона. Без него приложението не може да знае, че си ти."
+          }
+        }
+      }
+    },
     "Set one in the settings of the phone first. Without it there is nothing that could lock the app.": {
       "extractionState": "manual",
       "localizations": {
@@ -2292,23 +2819,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Покажи паролата"
-          }
-        }
-      }
-    },
-    "Shows all open servers": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows all open servers"
-          }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Показва всички отворени сървъри"
           }
         }
       }
@@ -2381,6 +2891,23 @@
         }
       }
     },
+    "Stop connecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop connecting"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спри свързването"
+          }
+        }
+      }
+    },
     "Stopped: this is not the same server as before": {
       "extractionState": "manual",
       "localizations": {
@@ -2432,19 +2959,36 @@
         }
       }
     },
-    "Swipe on the name at the top": {
+    "Swipe from the left edge": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swipe on the name at the top"
+            "value": "Swipe from the left edge"
           }
         },
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Плъзни по името горе"
+            "value": "Плъзни от левия ръб"
+          }
+        }
+      }
+    },
+    "Swipe here for the next terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe here for the next terminal"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плъзни тук за следващия терминал"
           }
         }
       }
@@ -2462,6 +3006,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Включи Wi-Fi или мобилни данни."
+          }
+        }
+      }
+    },
+    "Tap here for the menu and all servers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap here for the menu and all servers"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Докосни тук за менюто и всички сървъри"
           }
         }
       }
@@ -2653,6 +3214,23 @@
         }
       }
     },
+    "The history of a server is only read when you open it, and never stored on the phone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The history of a server is only read when you open it, and never stored on the phone."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Историята на сървъра се чете само когато я отвориш и никога не се пази на телефона."
+          }
+        }
+      }
+    },
     "The key is protected. Type its passphrase.": {
       "extractionState": "manual",
       "localizations": {
@@ -2789,6 +3367,23 @@
         }
       }
     },
+    "The practice server has none. With your own server this key types its saved password, for sudo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The practice server has none. With your own server this key types its saved password, for sudo."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сървърът за упражнение няма парола. При твой сървър този клавиш пише запазената му парола, за sudo."
+          }
+        }
+      }
+    },
     "The server asks for this. It gets your answer and nobody else.": {
       "extractionState": "manual",
       "localizations": {
@@ -2823,6 +3418,23 @@
         }
       }
     },
+    "The server did not answer in time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not answer in time."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сървърът не отговори навреме."
+          }
+        }
+      }
+    },
     "The server does not know this key": {
       "extractionState": "manual",
       "localizations": {
@@ -2840,6 +3452,23 @@
         }
       }
     },
+    "The server does not let the app read the history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server does not let the app read the history."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сървърът не дава на приложението да прочете историята."
+          }
+        }
+      }
+    },
     "The server has closed the session.": {
       "extractionState": "manual",
       "localizations": {
@@ -2853,6 +3482,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сървърът затвори сесията."
+          }
+        }
+      }
+    },
+    "The server has not written down any commands yet. Most shells do it when you log out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server has not written down any commands yet. Most shells do it when you log out."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сървърът още не е записал команди. Обикновено го прави, когато излезеш от него."
           }
         }
       }
@@ -2925,6 +3571,23 @@
         }
       }
     },
+    "The small bars at the top": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The small bars at the top"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Малките чертички горе"
+          }
+        }
+      }
+    },
     "The text stays here until you close it.": {
       "extractionState": "manual",
       "localizations": {
@@ -2972,6 +3635,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Целият текст на файла, с първия и последния ред."
+          }
+        }
+      }
+    },
+    "Theme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тема"
+          }
+        }
+      }
+    },
+    "Themes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Themes"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Теми"
+          }
+        }
+      }
+    },
+    "There is no connection to the server.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no connection to the server."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Няма връзка със сървъра."
+          }
+        }
+      }
+    },
+    "There is no password": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no password"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Няма парола"
           }
         }
       }
@@ -3146,6 +3877,40 @@
         }
       }
     },
+    "To the servers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To the servers"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Към сървърите"
+          }
+        }
+      }
+    },
+    "To type the password of this server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To type the password of this server"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За да напиша паролата на този сървър"
+          }
+        }
+      }
+    },
     "Too many attempts in a short time can be the reason. Wait a little.": {
       "extractionState": "manual",
       "localizations": {
@@ -3244,6 +4009,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Два пръста"
+          }
+        }
+      }
+    },
+    "Type it anyway": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type it anyway"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Напиши я въпреки това"
+          }
+        }
+      }
+    },
+    "Types the saved password when sudo asks for it. Before that the phone looks at your face or asks for its code.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Types the saved password when sudo asks for it. Before that the phone looks at your face or asks for its code."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пише запазената парола, когато sudo я поиска. Преди това телефонът проверява лицето ти или пита за кода си."
           }
         }
       }
@@ -3503,6 +4302,40 @@
         }
       }
     },
+    "You log in here with a key. The app has no password that it could type.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You log in here with a key. The app has no password that it could type."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тук влизаш с ключ. Приложението няма парола, която да напише."
+          }
+        }
+      }
+    },
+    "a page down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a page down"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "страница надолу"
+          }
+        }
+      }
+    },
     "as you like": {
       "extractionState": "manual",
       "localizations": {
@@ -3639,6 +4472,23 @@
         }
       }
     },
+    "give up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "give up"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "откажи"
+          }
+        }
+      }
+    },
     "iOS ended the connection": {
       "extractionState": "manual",
       "localizations": {
@@ -3690,6 +4540,23 @@
         }
       }
     },
+    "leave nano": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "leave nano"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "изход от nano"
+          }
+        }
+      }
+    },
     "log out": {
       "extractionState": "manual",
       "localizations": {
@@ -3703,6 +4570,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "изход"
+          }
+        }
+      }
+    },
+    "next one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "next one"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "следващо"
           }
         }
       }
@@ -3775,19 +4659,36 @@
         }
       }
     },
-    "open": {
+    "one letter back, or the key of tmux": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "open"
+            "value": "one letter back, or the key of tmux"
           }
         },
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "отворен"
+            "value": "буква назад или клавишът на tmux"
+          }
+        }
+      }
+    },
+    "one letter on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "one letter on"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "буква напред"
           }
         }
       }
@@ -3805,6 +4706,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "пауза"
+          }
+        }
+      }
+    },
+    "put back what was cut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "put back what was cut"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "върни отрязаното"
+          }
+        }
+      }
+    },
+    "save in nano": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save in nano"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "запази в nano"
+          }
+        }
+      }
+    },
+    "save, or stand still": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save, or stand still"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "запази или замръзни"
           }
         }
       }
@@ -3907,6 +4859,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "кода на телефона"
+          }
+        }
+      }
+    },
+    "the one before": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the one before"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "предишно"
           }
         }
       }

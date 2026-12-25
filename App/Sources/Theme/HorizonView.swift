@@ -2,14 +2,14 @@ import DuskLogic
 import SwiftUI
 import UIKit
 
-/// The line of last light between what one reads and what one presses.
+/// The line of last light above what one presses.
 ///
 /// The light stands under the cursor of the terminal. While a connection is being made it wanders, without one it is
 /// out. The view reaches up over the text by `reach` points, but takes no touches.
 final class HorizonView: UIView {
     enum Light: Equatable { case out, wandering, on }
 
-    static let line: CGFloat = 2
+    static let line: CGFloat = 1.5
     static let reach: CGFloat = 26
 
     var light: Light = .out { didSet { if light != oldValue { show() } } }
@@ -17,6 +17,7 @@ final class HorizonView: UIView {
     var rests = false
     /// The column of the cursor, in points.
     var position: CGFloat = 0 { didSet { if abs(position - oldValue) > 0.5 { place(animated: true) } } }
+    var look = Look(.dusk) { didSet { if look != oldValue { paint() } } }
 
     private let ground = CALayer()
     private let beam = CAGradientLayer()
@@ -27,31 +28,34 @@ final class HorizonView: UIView {
         isUserInteractionEnabled = false
         isAccessibilityElement = false
         clipsToBounds = true
-        ground.backgroundColor = Palette.pressed.ui.cgColor
-
         beam.startPoint = CGPoint(x: 0, y: 0.5)
         beam.endPoint = CGPoint(x: 1, y: 0.5)
-        let rose = Palette.rose.ui, glow = Palette.glow.ui
-        beam.colors = [
-            rose.withAlphaComponent(0), rose, glow, UIColor(red: 1, green: 0.95, blue: 0.87, alpha: 1), glow, rose,
-            rose.withAlphaComponent(0),
-        ].map(\.cgColor)
         beam.locations = [0, 0.24, 0.42, 0.5, 0.58, 0.76, 1]
 
         halo.type = .radial
         halo.startPoint = CGPoint(x: 0.5, y: 0.5)
         halo.endPoint = CGPoint(x: 1, y: 1)
-        halo.colors = [glow.withAlphaComponent(0.2), glow.withAlphaComponent(0.07), glow.withAlphaComponent(0)].map(\.cgColor)
         halo.locations = [0, 0.5, 1]
 
         for part in [halo, ground, beam] { layer.addSublayer(part) }
         beam.opacity = 0
         halo.opacity = 0
+        paint()
         NotificationCenter.default.addObserver(
             self, selector: #selector(motionChanged), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    private func paint() {
+        let rim = look.light[0].ui, glow = look.light[1].ui, heart = look.light[2].ui
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        ground.backgroundColor = look.line.ui.cgColor
+        beam.colors = [rim.withAlphaComponent(0), rim, glow, heart, glow, rim, rim.withAlphaComponent(0)].map(\.cgColor)
+        halo.colors = [0.16, 0.05, 0].map { glow.withAlphaComponent($0).cgColor }
+        CATransaction.commit()
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
