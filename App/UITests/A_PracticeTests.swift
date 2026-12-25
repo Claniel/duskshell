@@ -422,11 +422,16 @@ final class A_PracticeTests: PhoneTest {
 
         // From the left edge back to the list, but only when the finger means it.
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.002, dy: 0.3))
-        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.3)), withVelocity: .slow, thenHoldForDuration: 0.4)
-        usleep(600_000)
-        XCTAssertTrue(find("pills").exists, "a little pull already left the terminal")
-        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)))
-        wait("the edge does not lead back") { !find("pills").exists }
+        for round in 1...4 {
+            edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.3)), withVelocity: .slow, thenHoldForDuration: 0.4)
+            usleep(300_000)
+            XCTAssertTrue(find("pills").exists, "a little pull already left the terminal")
+            edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)))
+            wait("round \(round): the edge does not lead back") { !find("pills").exists }
+            guard round < 4 else { break }
+            tap("list.practice")
+            see("this-is-two")
+        }
         picture("73-list-two-open")
         tap("bar.open")
         XCTAssertTrue(find("open.Practice 2").waitForExistence(timeout: 4))

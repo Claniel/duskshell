@@ -64,6 +64,7 @@ final class TerminalController: UIViewController {
     private var isRaised = false
     private var keyboardHeight: CGFloat = 0
     private let noKeyboard = UIView(frame: .zero)
+    private let edge = UIScreenEdgePanGestureRecognizer()
     private let settings = AppSettings.shared
 
     override func viewDidLoad() {
@@ -108,10 +109,9 @@ final class TerminalController: UIViewController {
         endButton.addAction(UIAction { [weak self] _ in self?.session?.terminal.backToTheEnd() }, for: .touchUpInside)
         view.insertSubview(endButton, aboveSubview: place)
 
-        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(pulledFromTheEdge))
+        edge.addTarget(self, action: #selector(pulledFromTheEdge))
         edge.edges = .left
         edge.delegate = self
-        view.addGestureRecognizer(edge)
 
         aboveKeyboard = stack.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         atTheBottom = stack.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -280,7 +280,15 @@ final class TerminalController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // It belongs to the window: this view moves with the finger, and while it glides back its own edge is not where
+        // the next finger comes down.
+        view.window?.addGestureRecognizer(edge)
         focus()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        edge.view?.removeGestureRecognizer(edge)
     }
 
     // MARK: Keyboard, panel, nothing
@@ -605,6 +613,11 @@ final class TerminalController: UIViewController {
 }
 
 extension TerminalController: UIGestureRecognizerDelegate {
+    /// Not while something lies above the terminal.
+    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        view.window?.rootViewController?.presentedViewController == nil
+    }
+
     /// The text scrolls and marks only when the finger did not come from the edge.
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { true }
 }
