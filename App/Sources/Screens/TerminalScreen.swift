@@ -195,7 +195,7 @@ struct PillBar: View {
         Section(session.saved.map { "\(session.title), \($0.address)" } ?? session.title) {
             Button { manager.showLists() } label: { Label(T("All servers"), systemImage: "chevron.left") }
                 .onAppear { note.leave() }
-            Button { manager.openAnother(like: session) } label: { Label(T("One more terminal here"), systemImage: "plus") }
+            Button { manager.openAnother(like: session) } label: { Label(T("New terminal here"), systemImage: "plus") }
         }
         let others = manager.open.filter { $0.id != session.id }
         if !others.isEmpty {
@@ -205,18 +205,20 @@ struct PillBar: View {
                 }
             }
         }
-        if !session.isPractice {
-            Section {
+        // One section and short names: on most phones all of it fits above the keyboard.
+        Section {
+            if !session.isPractice {
                 Button { Task { await session.fitter.fitByHand() } } label: {
                     Label(T("Fit to this screen"), systemImage: "arrow.down.right.and.arrow.up.left")
                 }
-                Button { manager.wanted = .protection(session) } label: { Label(T("Encrypted connection"), systemImage: "lock") }
+                Button { manager.wanted = .protection(session) } label: { Label(T("Encryption"), systemImage: "lock") }
             }
-        }
-        Section {
             Button { session.terminal.selectAll(nil) } label: { Label(T("Select all"), systemImage: "selection.pin.in.out") }
-            Button { AppSettings.shared.changeLetters(by: 1) } label: { Label(T("Bigger letters"), systemImage: "textformat.size.larger") }
-            Button { AppSettings.shared.changeLetters(by: -1) } label: { Label(T("Smaller letters"), systemImage: "textformat.size.smaller") }
+            ControlGroup {
+                Button { AppSettings.shared.changeLetters(by: -1) } label: { Label(T("Smaller letters"), systemImage: "textformat.size.smaller") }
+                Button { AppSettings.shared.changeLetters(by: 1) } label: { Label(T("Bigger letters"), systemImage: "textformat.size.larger") }
+            }
+            .controlGroupStyle(.compactMenu)
             Button { manager.wanted = .help } label: { Label(T("Help"), systemImage: "questionmark.circle") }
         }
         Button(role: .destructive) { manager.close(session) } label: { Label(T("Disconnect"), systemImage: "xmark") }

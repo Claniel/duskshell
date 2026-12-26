@@ -409,7 +409,7 @@ final class A_PracticeTests: PhoneTest {
         XCTAssertTrue(app.buttons["All servers"].firstMatch.waitForExistence(timeout: 5))
         wait("the note stays although it was understood", within: 2) { !find("hint").exists }
         picture("71-menu")
-        app.buttons["One more terminal here"].firstMatch.tap()
+        app.buttons["New terminal here"].firstMatch.tap()
         wait("no second terminal") { find("pills").label == "Practice 2" }
         see("$")
         type("echo this-is-two\n")

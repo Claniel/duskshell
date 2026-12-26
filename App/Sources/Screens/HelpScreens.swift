@@ -61,7 +61,7 @@ struct HelpView: View {
             }
             .listRowBackground(Color.card)
             Section(T("Protection")) {
-                Text(T("Every connection to a server is encrypted. Tap the small bars at the top and choose “Encrypted connection” to see how, and to use a key instead of the password."))
+                Text(T("Every connection to a server is encrypted. Tap the small bars at the top and choose “Encryption” to see how, and to use a key instead of the password."))
             }
             .listRowBackground(Color.card)
             Section(T("When you leave the app")) {

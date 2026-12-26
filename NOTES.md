@@ -115,6 +115,12 @@ Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ip
 ### Runs for 1.0.0 (2) (branch suggestions-and-fit)
 | Run | Commit | What | Result |
 |---|---|---|---|
+| 51992839107 | ae6f23e | build | got no Mac |
+| 51994383138 | 8d6ce36 | middle, big on macOS 15, the six new tests | five passed on both. The big window for the shared `screen` did not come up, a fault of the helper: `screen` cannot open its terminal behind `sudo` on a Mac |
+| 52000096821 | 9baf660 | small, middle, big on macOS 15, four new tests | all passed, the shared `screen` (4.00.03 of macOS) too |
+| 52002306250 | 9baf660 | all phones, all tests, ipa | middle, pad, old: 32 of 32. small: 30 of 32, one tap on the arrow to the end and the first typed line were lost on a slow Mac. ipa: built. big and oldest got no Mac |
+| 52009601437 | 59dee32 | small, big, oldest, all tests | small and big got no Mac, on the third one Homebrew did not start. It is asked again now |
+| 52011462155 | 0b5b40e | small and big on macOS 15, oldest, all tests | small, big: 32 of 32. oldest: 31 of 32, one login stood still after the question about the fingerprint. The menu had become too high for the screen with its two new lines, so it is shorter now |
 
 ### Later
 - A `screen` on a server behind the first one: only by hand with its keys.

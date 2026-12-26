@@ -290,7 +290,7 @@ final class B_ServerTests: PhoneTest {
         type("clear; tmux ls -F '#S'\n")
         see("phone-2")
         // One more terminal on the same server has its own work too.
-        menu("One more terminal here")
+        menu("New terminal here")
         wait("no second terminal") { find("pills").label == "Two 2" }
         see("$", within: 40)
         type("clear; tmux ls -F '#S'\n")
@@ -436,7 +436,7 @@ final class B_ServerTests: PhoneTest {
         tap("form.connect")
         tap("hostkey.trust", wait: 40)
         see("dusk:~$", within: 40)
-        menu("Encrypted connection", picture: "89-menu")
+        menu("Encryption", picture: "89-menu")
         let print = find("protection.fingerprint")
         XCTAssertTrue(print.waitForExistence(timeout: 8))
         XCTAssertTrue(print.label.contains(control("fingerprint")), print.label)
@@ -458,7 +458,7 @@ final class B_ServerTests: PhoneTest {
         menu("Disconnect")
         tap("server.Web server")
         see("dusk:~$", within: 40)
-        menu("Encrypted connection")
+        menu("Encryption")
         XCTAssertTrue(find("protection.login").waitForExistence(timeout: 8))
         XCTAssertTrue(find("protection.login").label.contains("a key"), find("protection.login").label)
         XCTAssertFalse(find("protection.key").exists, "it is offered once more")
