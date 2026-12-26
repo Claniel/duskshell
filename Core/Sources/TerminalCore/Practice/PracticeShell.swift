@@ -15,8 +15,8 @@ struct PracticeShell {
     }
 
     static let commands = [
-        "cat", "cd", "clear", "colors", "date", "echo", "exit", "help", "history", "ls", "ping", "pwd", "seq", "sleep",
-        "stty", "top", "uname", "whoami",
+        "cat", "cd", "clear", "colors", "date", "echo", "exit", "help", "history", "ls", "ping", "pwd", "screen", "seq",
+        "sleep", "stty", "top", "uname", "whoami",
     ]
 
     private let files: PracticeFiles
@@ -44,6 +44,12 @@ struct PracticeShell {
     private static let before = [
         "uname", "pwd", "ls -l", "cat pictures/sunset.txt", "cd logs", "cat server.log", "cd ~", "seq 1 300", "colors",
         "top", "echo hello", "ls", "cat notes.txt", "ping",
+    ]
+
+    /// Two sessions of `screen` that are not there, so that their names can be suggested.
+    static let screens = [
+        RunningSession(name: "work", others: ["1204.work", "1204"], isAttached: true),
+        RunningSession(name: "games", others: ["1377.games", "1377"], isAttached: false),
     ]
 
     /// Everything that was typed, the oldest first.
@@ -263,6 +269,7 @@ struct PracticeShell {
             text = editor.history.enumerated().map { "  \($0.offset + 1)  \($0.element)\n" }.joined()
         case "stty": text = arguments == ["size"] ? "\(size.rows) \(size.columns)\n" : "stty: size\n"
         case "seq": text = count(arguments)
+        case "screen": text = screen(arguments)
         case "ping":
             program = .ping(sent: 0)
             nextTick = .milliseconds(300)
@@ -356,6 +363,18 @@ struct PracticeShell {
         return (from...max(from, end)).map { "\($0)\n" }.joined()
     }
 
+    private func screen(_ arguments: [String]) -> String {
+        if arguments == ["-ls"] || arguments == ["-list"] {
+            let rows = Self.screens.map { "\t\($0.others[0])\t(\($0.isAttached ? "Attached" : "Detached"))\n" }.joined()
+            return "There are screens on:\n\(rows)\(Self.screens.count) Sockets in /run/screen/S-you.\n"
+        }
+        guard arguments.first?.hasPrefix("-") == true, let name = arguments.last, !name.hasPrefix("-") else { return "Try screen -ls, or screen -x and a name.\n" }
+        guard let one = Self.screens.first(where: { $0.name == name || $0.others.contains(name) }) else {
+            return "There is no screen to be attached matching \(name).\n"
+        }
+        return "On a real server you would be in \(one.name) now,\ntogether with everybody else who is in it.\n"
+    }
+
     private var colours: String {
         let words = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
         var out = ""
@@ -380,6 +399,7 @@ struct PracticeShell {
             ("top", "fills the screen, q ends it"),
             ("seq 1 300", "many lines, for scrolling"),
             ("history", "what was typed, or the arrow up"),
+            ("screen -x", "tap a name above the keys"),
             ("clear", "clean the screen"),
             ("exit", "leave"),
         ]

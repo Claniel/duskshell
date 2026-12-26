@@ -37,6 +37,30 @@ enum ShellHistory {
     }()
 
     static func read(_ output: [UInt8]) -> HistoryAnswer {
+        switch find(output) {
+        case .nothing: return .nothing
+        case .notAllowed: return .notAllowed
+        case .file(let bytes, let shell):
+            let found = newestFirst(commands(bytes, shell))
+            return found.isEmpty ? .nothing : .commands(found)
+        }
+    }
+
+    /// Every line as often as it was typed, the oldest first. nil: it cannot be read.
+    static func all(_ output: [UInt8]) -> [String]? {
+        switch find(output) {
+        case .nothing: []
+        case .notAllowed: nil
+        case .file(let bytes, let shell): commands(bytes, shell)
+        }
+    }
+
+    private enum Found {
+        case file([UInt8], Shell)
+        case nothing, notAllowed
+    }
+
+    private static func find(_ output: [UInt8]) -> Found {
         // Files like .bashrc may print something of their own before it.
         let sign = Array(Self.sign.utf8)
         var start = 0
@@ -53,8 +77,7 @@ enum ShellHistory {
                     // Cut in the middle of a line.
                     rest = rest.drop { $0 != 0x0A }.dropFirst()
                 }
-                let found = newestFirst(commands(Array(rest), shell))
-                return found.isEmpty ? .nothing : .commands(found)
+                return .file(Array(rest), shell)
             }
             start = end + 1
         }

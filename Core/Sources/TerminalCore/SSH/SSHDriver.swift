@@ -11,6 +11,8 @@ final class SSHDriver {
         var knownHosts: any KnownHosts
         var keepAlive: KeepAlive?
         var ask: SSHConnection.Ask?
+        /// Only find out whether the server lets us in. No shell is opened.
+        var onlyLogin = false
         var connectTimeout: Duration = .seconds(12)
         /// How long the server may be silent during the login. Some look up names first or slow down after a wrong password.
         var loginTimeout: Duration = .seconds(30)
@@ -155,6 +157,14 @@ final class SSHDriver {
             guard let self, self.phase == .open, self.lastHeard < asked else { return }
             self.finish(.lost)
         }
+    }
+
+    /// What protects this connection. nil until somebody is logged in.
+    var facts: ConnectionFacts? {
+        guard phase == .open, let acceptedKey, let agreement = wire?.agreement else { return nil }
+        let usesKey = if case .key = settings.credentials { true } else { false }
+        return ConnectionFacts(
+            keyExchange: agreement.keyExchange, cipher: agreement.cipher, hostKey: acceptedKey, usesKey: usesKey)
     }
 
     /// Runs one command next to the terminal, in a second channel of the same login, and tells what it printed.
@@ -410,6 +420,10 @@ final class SSHDriver {
             queue.push(.output(Array(text.utf8)))
         case is UserAuthSuccessEvent:
             guard phase == .loggingIn else { return }
+            guard !settings.onlyLogin else {
+                queue.push(.ready)
+                return finish(.closed)
+            }
             phase = .opening
             watchLogin()
             if settings.server.keepWorkRunning { askForTmux() } else { openShell(command: nil) }
