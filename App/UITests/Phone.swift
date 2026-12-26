@@ -46,10 +46,11 @@ class PhoneTest: XCTestCase {
     }
 
     /// Something in the menu of the small bars at the top of the terminal.
-    func menu(_ item: String, file: StaticString = #filePath, line: UInt = #line) {
+    func menu(_ item: String, picture name: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
         tap("pills", file: file, line: line)
         let button = app.buttons[item].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 5), "“\(item)” is not in the menu", file: file, line: line)
+        if let name { picture(name) }
         button.tap()
     }
 

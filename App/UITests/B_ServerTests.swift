@@ -436,7 +436,7 @@ final class B_ServerTests: PhoneTest {
         tap("form.connect")
         tap("hostkey.trust", wait: 40)
         see("dusk:~$", within: 40)
-        menu("Encrypted connection")
+        menu("Encrypted connection", picture: "89-menu")
         let print = find("protection.fingerprint")
         XCTAssertTrue(print.waitForExistence(timeout: 8))
         XCTAssertTrue(print.label.contains(control("fingerprint")), print.label)
