@@ -45,11 +45,19 @@ public struct TypedLine: Sendable, Equatable {
         return false
     }
 
+    /// What was typed behind the prompt so far, also what has not appeared yet. nil: there is nothing to follow.
+    public var typed: String? {
+        if case .following(_, let text) = state { return text }
+        return nil
+    }
+
+    /// Something secret is typed now. Nothing of it is taken in, whatever the screen shows.
+    public mutating func beSilent() { begin(.silent) }
+
     /// The letters did not appear. So they were not meant to be seen, and are forgotten.
     public mutating func forget() {
         guard waitsForEcho else { return }
-        state = .silent
-        isOpen = false
+        begin(.silent)
     }
 
     /// Another program has the terminal now, or a new connection.

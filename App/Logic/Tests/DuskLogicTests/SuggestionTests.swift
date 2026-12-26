@@ -345,3 +345,52 @@ private struct Glass {
         #expect(time < .seconds(2))
     }
 }
+
+@Suite struct RoomForSuggestions {
+    @Test func onlyTheLongOnesGiveWay() {
+        #expect(ChipRoom.widths([50, 60, 70], room: 400, gap: 7) == [50, 60, 70])
+        #expect(ChipRoom.widths([50, 300, 300], room: 364, gap: 7) == [50, 150, 150])
+        #expect(ChipRoom.widths([300, 100, 300], room: 314, gap: 7) == [100, 100, 100])
+        #expect(ChipRoom.widths([500], room: 300, gap: 7) == [300])
+        #expect(ChipRoom.widths([], room: 300, gap: 7) == [])
+        for room in stride(from: 40.0, to: 400, by: 13) {
+            #expect(ChipRoom.widths([90, 200, 130], room: room, gap: 7).reduce(0, +) + 14 <= room + 0.001)
+        }
+    }
+
+    @Test func wholeRows() {
+        #expect(ChipRoom.rows(cell: 15.8) == 2 && ChipRoom.rows(cell: 14.5) == 2 && ChipRoom.rows(cell: 9) == 4 && ChipRoom.rows(cell: 30) == 1)
+        #expect(ChipRoom.rows(cell: 0) == 2)
+    }
+
+    @Test func theTextMovesOnceAndStays() {
+        // At the lower edge: up when the first ones come, and it stays there without them.
+        #expect(ChipRoom.lift(now: 0, rows: 2, below: 0, above: 20, hasChips: false) == 0)
+        #expect(ChipRoom.lift(now: 0, rows: 2, below: 0, above: 20, hasChips: true) == 2)
+        #expect(ChipRoom.lift(now: 2, rows: 2, below: 0, above: 20, hasChips: false) == 2)
+        // In the middle there is room.
+        #expect(ChipRoom.lift(now: 0, rows: 2, below: 10, above: 10, hasChips: true) == 0)
+        #expect(ChipRoom.lift(now: 2, rows: 2, below: 4, above: 16, hasChips: false) == 2)
+        #expect(ChipRoom.lift(now: 2, rows: 2, below: 5, above: 15, hasChips: false) == 0)
+        // After `clear` the line stands at the top.
+        #expect(ChipRoom.lift(now: 2, rows: 2, below: 20, above: 0, hasChips: true) == 0)
+        // Bigger letters: other rows.
+        #expect(ChipRoom.lift(now: 2, rows: 1, below: 0, above: 9, hasChips: false) == 1)
+    }
+
+    @Test func aTapAfterFastTyping() {
+        let one = Suggestions.find(for: "upt")[0]
+        #expect(one.rest(behind: "upt") == "ime" && one.rest(behind: "upti") == "me")
+        #expect(one.rest(behind: "upx") == nil && one.rest(behind: "uptime") == nil)
+    }
+
+    @Test func aPasswordTypedByTheAppIsNotFollowed() {
+        var line = TypedLine()
+        let prompt = RowsAtCursor(line: "root@web:~# ")
+        _ = line.sent(Array("ec".utf8), rows: { prompt })
+        #expect(line.typed == "ec")
+        line.beSilent()
+        #expect(line.sent(Array("hunter2".utf8), rows: { prompt }) == nil && line.typed == nil)
+        #expect(line.shown(in: RowsAtCursor(line: "root@web:~# hunter2")) == nil && line.sent([0x0D], rows: { prompt }) == nil)
+    }
+}

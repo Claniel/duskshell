@@ -65,6 +65,21 @@ private func bytes(_ text: String) -> [UInt8] { Array(text.utf8) }
         #expect(read(0, "101 100 101 \(three) 150 - bash ", "150 101 150 \(three) 150 - docker ") == .hidden)
     }
 
+    @Test func aScreenInsideOfTmux() {
+        let lines = [
+            "101 100 101 \(three) 150 - sh ", "150 101 150 \(three) 150 - tmux: client ", "301 300 301 \(seven) 350 - bash ",
+            "350 301 350 \(seven) 350 0 screen screen -x work ",
+        ]
+        let output = bytes("=duskshell-place 100 0\n" + lines.joined(separator: "\n"))
+        #expect(Surroundings.read(output) == .tmux && Surroundings.tmuxTerminal(output) == "pts/3")
+        let pane = TmuxPane.read(bytes("=duskshell-pane\n/dev/pts/9 /dev/pts/10\n/dev/pts/3 /dev/pts/7\n"), client: "pts/3")
+        #expect(pane == "pts/7")
+        guard case .screen(let place) = Surroundings.read(output, pane: pane) else { Issue.record("not found"); return }
+        #expect(place.terminal == "pts/7" && place.client == 350 && place.canBeTold)
+        #expect(Surroundings.read(output, pane: "pts/3") == .tmux)
+        #expect(TmuxPane.read(bytes("=duskshell-pane\n"), client: "pts/3") == nil)
+    }
+
     @Test func onAMac() {
         let text = """
             =duskshell-place 700 501
@@ -272,6 +287,30 @@ private func bytes(_ text: String) -> [UInt8] { Array(text.utf8) }
         await phone.close()
         try await Task.sleep(for: .seconds(2))
         #expect(await room.size() == "50 200")
+        await computer.close()
+        await room.end()
+    }
+
+    /// With "Keep my work running" the shell is in tmux, and somebody goes into the screen from there.
+    @Test func aScreenInsideOfOurTmux() async throws {
+        let room = try await Room(new, "tester", "inner")
+        let computer = try await join(new, "tester", "screen -x \(room.name)", 150, 45)
+        let phone = Session(new, tmux: "around-\(Int.random(in: 1000...9999))")
+        try #require(await phone.open(columns: 48, rows: 24))
+        try await Task.sleep(for: .seconds(1))
+        #expect(await phone.connection.surroundings() == .tmux)
+        await phone.connection.type("screen -x \(room.name)\r")
+        try await Task.sleep(for: .seconds(1))
+        let here = try await fits(phone)
+        // tmux has a line of its own.
+        #expect(await room.size() == "23 48")
+        await phone.connection.type("\u{1}d")
+        try await Task.sleep(for: .seconds(1))
+        #expect(await phone.connection.surroundings() == .tmux)
+        await phone.connection.giveSizeBack(here)
+        #expect(await room.size() == "45 150")
+        await phone.connection.type("exit\r")
+        await phone.close()
         await computer.close()
         await room.end()
     }

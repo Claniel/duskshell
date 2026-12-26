@@ -32,12 +32,34 @@ struct TerminalScreen: View {
         } message: { text in
             Text(T("The server may carry out every line at once.") + "\n\n" + String(text.prefix(300)))
         }
+        .alert(fitTitle, isPresented: Binding(get: { session.fitter.trouble != nil }, set: { if !$0 { session.fitter.trouble = nil } }), presenting: session.fitter.trouble) { trouble in
+            if trouble == .cannot {
+                Button(T("Press the keys")) { session.fitter.pressKeys() }
+                Button(T("Cancel"), role: .cancel) {}
+            } else {
+                Button(T("OK")) {}
+            }
+        } message: { trouble in
+            switch trouble {
+            case .tmux: Text(T("tmux does this by itself. It takes the size of whoever typed last, older versions take the smallest."))
+            case .nothingShared: Text(T("The server says that this terminal is not in a session of screen."))
+            default: Text(T("The app cannot reach the session from outside. If you are in screen, it can press ctrl and a, then F for you. Any other program would get these keys too."))
+            }
+        }
         .onChange(of: keepsAwake, initial: true) { UIApplication.shared.isIdleTimerDisabled = keepsAwake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task { await note.showOnce() }
     }
 
     private var keepsAwake: Bool { settings.staysAwake && session.phase == .open }
+
+    private var fitTitle: String {
+        switch session.fitter.trouble {
+        case .tmux: T("Nothing to do")
+        case .nothingShared: T("Nothing is shared here")
+        default: T("Press the keys of screen?")
+        }
+    }
 
     private var pasteTitle: String {
         let lines = session.pasteToConfirm.map(Pasting.lines(in:)) ?? 0
@@ -181,6 +203,14 @@ struct PillBar: View {
                 ForEach(others) { other in
                     Button { manager.current = other } label: { Label(other.title, systemImage: "terminal") }
                 }
+            }
+        }
+        if !session.isPractice {
+            Section {
+                Button { Task { await session.fitter.fitByHand() } } label: {
+                    Label(T("Fit to this screen"), systemImage: "arrow.down.right.and.arrow.up.left")
+                }
+                Button { manager.wanted = .protection(session) } label: { Label(T("Encrypted connection"), systemImage: "lock") }
             }
         }
         Section {

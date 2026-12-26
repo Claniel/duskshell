@@ -43,6 +43,10 @@ final class AppSettings {
     var cursor: Cursor { didSet { save(cursor.rawValue, "cursor") } }
     var cursorBlinks: Bool { didSet { save(cursorBlinks, "cursorBlinks") } }
     var staysAwake: Bool { didSet { save(staysAwake, "staysAwake") } }
+    /// Offers the rest of a line above the keys.
+    var suggests: Bool { didSet { save(suggests, "suggests") } }
+    /// A shared `screen` takes the size of this phone by itself.
+    var fitsScreen: Bool { didSet { save(fitsScreen, "fitsScreen") } }
     var locksApp: Bool { didSet { save(locksApp, "locksApp") } }
     var keyRow: KeyRow { didSet { save(keyRow.stored, "keyRow") } }
     var theme: Theme {
@@ -74,6 +78,8 @@ final class AppSettings {
         cursor = Cursor(rawValue: value("cursor", "")) ?? .block
         cursorBlinks = value("cursorBlinks", false)
         staysAwake = value("staysAwake", true)
+        suggests = value("suggests", true)
+        fitsScreen = value("fitsScreen", true)
         locksApp = value("locksApp", false)
         keyRow = KeyRow(stored: value("keyRow", ""))
         let theme = Theme.named(value("theme", ""))

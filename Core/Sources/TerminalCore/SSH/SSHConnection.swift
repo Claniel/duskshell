@@ -98,7 +98,12 @@ public final class SSHConnection: TerminalConnection {
 
     public func surroundings() async -> Surroundings {
         guard case .text(let bytes) = await ask(Surroundings.question) else { return .unknown }
-        return Surroundings.read(bytes)
+        let found = Surroundings.read(bytes)
+        guard found == .tmux, let client = Surroundings.tmuxTerminal(bytes), case .text(let panes) = await ask(TmuxPane.question),
+            let pane = TmuxPane.read(panes, client: client)
+        else { return found }
+        let inside = Surroundings.read(bytes, pane: pane)
+        return inside == .unknown ? .tmux : inside
     }
 
     public func fit(_ screen: SharedScreen) async -> FitAnswer {

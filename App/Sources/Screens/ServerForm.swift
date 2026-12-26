@@ -28,7 +28,7 @@ struct ServerForm: View {
 
     init(existing: SavedServer?) {
         self.existing = existing
-        hasOldPassword = existing.map { $0.login == .password && Keychain.read(.password, for: $0.id) != nil } ?? false
+        hasOldPassword = existing.map { $0.hasPassword && Keychain.read(.password, for: $0.id) != nil } ?? false
         guard let existing else { return }
         _address = State(initialValue: existing.server.host)
         _port = State(initialValue: String(existing.server.port))

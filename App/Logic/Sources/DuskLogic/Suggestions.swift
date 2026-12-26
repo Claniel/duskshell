@@ -10,6 +10,11 @@ public struct Suggestion: Sendable, Equatable, Hashable, Identifiable {
     public let typed: Int
 
     public var id: String { line }
+
+    /// What is left to type if somebody was faster than the screen. nil: it does not fit any more.
+    public func rest(behind typed: String) -> String? {
+        line.hasPrefix(typed) && line != typed ? String(line.dropFirst(typed.count)) : nil
+    }
 }
 
 /// A session of `screen` or `tmux` that runs on the server right now.

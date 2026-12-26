@@ -45,6 +45,7 @@ struct RootView: View {
         case .help: NavigationStack { HelpView(isSheet: true) }
         case .keyRow: NavigationStack { KeyRowEditor(isSheet: true) }
         case .command(let command): CommandForm(existing: command)
+        case .protection(let session): ProtectionSheet(session: session)
         }
     }
 }

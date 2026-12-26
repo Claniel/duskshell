@@ -156,6 +156,7 @@ final class DuskTerminalView: TerminalView {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self else { return }
             cursorLater = false
+            session?.suggester.screenChanged()
             onCursor?(caretFrame.midX)
         }
     }
@@ -193,6 +194,33 @@ final class DuskTerminalView: TerminalView {
             let row = content.rows.first(where: { $0.absoluteRow == content.cursorRow })
         else { return "" }
         return row.cells.prefix(content.cursorColumn).map { $0.isBlank ? " " : $0.text }.joined()
+    }
+
+    /// The rows around the cursor as plain text, wherever the person has scrolled to.
+    func rowsAtCursor() -> RowsAtCursor? {
+        guard let content = terminalContentSnapshot(region: .history(maximumScrollbackRows: 0)),
+            let index = content.rows.firstIndex(where: { $0.absoluteRow == content.cursorRow })
+        else { return nil }
+        func text(_ cells: some Collection<TerminalCellSnapshot>) -> String {
+            var result = "", isSecondHalf = false
+            for cell in cells {
+                if !cell.isBlank { result += cell.text } else if !isSecondHalf { result += " " }
+                isSecondHalf = !cell.isBlank && cell.width == 2
+            }
+            return result
+        }
+        // tmux, screen and mc have a line of their own at the bottom, or two.
+        let below = content.rows[(index + 1)...].dropLast(content.bufferKind == .alt ? 2 : 0)
+        return RowsAtCursor(
+            above: content.rows[..<index].suffix(8).map { text($0.cells) },
+            line: text(content.rows[index].cells.prefix(content.cursorColumn)),
+            isFreeBelow: below.allSatisfy { $0.cells.allSatisfy { $0.isBlank || $0.text == " " } })
+    }
+
+    /// The row with the cursor, counted from the first one of the screen.
+    var cursorRow: Int {
+        guard let content = terminalContentSnapshot(region: .history(maximumScrollbackRows: 0)) else { return 0 }
+        return content.rows.firstIndex { $0.absoluteRow == content.cursorRow } ?? 0
     }
 
     /// The last line with something in it, for the list of open terminals.

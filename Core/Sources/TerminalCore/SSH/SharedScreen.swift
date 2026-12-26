@@ -30,6 +30,9 @@ public struct SharedScreen: Sendable, Equatable {
     var hasNeighbour = false
     /// The number of the session, once it is known for sure.
     var session: Int?
+
+    /// Whether we have been in it all the time since then.
+    public func isSame(as other: SharedScreen?) -> Bool { client == other?.client && terminal == other?.terminal }
 }
 
 public enum FitAnswer: Sendable, Equatable {
@@ -102,15 +105,15 @@ extension Surroundings {
         var isInFront: Bool { group == front }
     }
 
-    /// Goes from the shell of our terminal down to what runs in it.
-    static func read(_ output: [UInt8]) -> Surroundings {
+    /// Goes from the shell of our terminal down to what runs in it. `pane`: tmux has our terminal and shows this one.
+    static func read(_ output: [UInt8], pane: String? = nil) -> Surroundings {
         guard let answer = ServerScript.answer(output, after: sign) else { return .unknown }
         let numbers = answer.first.split(separator: " ").compactMap { Int($0) }
         guard numbers.count == 2 else { return .unknown }
         let (parent, me) = (numbers[0], numbers[1])
         let all = answer.lines.compactMap(Process.init)
         // The terminal and this question are children of the same `sshd`.
-        guard let shell = all.first(where: { $0.parent == parent }) else { return .unknown }
+        guard let shell = all.first(where: { pane == nil ? $0.parent == parent : $0.terminal == pane }) else { return .unknown }
 
         var ours = [shell]
         var index = 0
@@ -133,13 +136,43 @@ extension Surroundings {
                     client: screen.number, terminal: screen.terminal, user: isOurs ? nil : screen.user, words: words,
                     canBeTold: isOurs || me == 0, hasNeighbour: hasNeighbour))
         }
-        if front.contains(where: { $0.name == "tmux" }) { return .tmux }
+        if pane != nil || front.contains(where: { $0.name == "tmux" }) { return .tmux }
         return front.contains { hiding.contains($0.name) } ? .hidden : .nothingShared
     }
 
     private static let hiding: Set<String> = [
         "ssh", "autossh", "dbclient", "mosh-client", "telnet", "docker", "podman", "kubectl", "lxc", "lxc-attach", "incus", "machinectl",
     ]
+}
+
+/// Somebody may use `screen` inside of tmux, for example with "Keep my work running". tmux itself follows our size, but
+/// the `screen` in it does not.
+enum TmuxPane {
+    private static let sign = "=duskshell-pane"
+
+    static let question = ServerScript.inShell(
+        ServerScript.path + "echo \"\(sign)\"; tmux list-clients -F \"#{client_tty} #{pane_tty}\" 2>/dev/null")
+
+    /// The terminal of the pane that is shown on ours. Which one ours is, stands in the list of processes.
+    static func read(_ output: [UInt8], client: String) -> String? {
+        guard let lines = ServerScript.answer(output, after: sign)?.lines else { return nil }
+        for line in lines {
+            let words = line.split(separator: " ").map { $0.hasPrefix("/dev/") ? String($0.dropFirst(5)) : String($0) }
+            if words.count >= 2, words[0] == client, words[1].first?.isLetter == true { return words[1] }
+        }
+        return nil
+    }
+}
+
+extension Surroundings {
+    /// The terminal on which our tmux is, if there is one.
+    static func tmuxTerminal(_ output: [UInt8]) -> String? {
+        guard let answer = ServerScript.answer(output, after: sign), let parent = answer.first.split(separator: " ").first.flatMap({ Int($0) })
+        else { return nil }
+        let all = answer.lines.compactMap(Process.init)
+        guard let shell = all.first(where: { $0.parent == parent }) else { return nil }
+        return all.first { $0.name == "tmux" && $0.terminal == shell.terminal && $0.isInFront }?.terminal
+    }
 }
 
 // MARK: Fitting
