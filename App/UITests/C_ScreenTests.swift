@@ -22,6 +22,9 @@ final class C_ScreenTests: PhoneTest {
         picture("43-settings-end")
         tap("settings.help")
         picture("44-help")
+        for _ in 0..<3 { app.swipeUp() }
+        picture("44-help-end")
+        for _ in 0..<4 { app.swipeDown() }
         app.navigationBars["Help"].buttons.firstMatch.tap()
         tap("settings.privacy")
         picture("45-privacy")

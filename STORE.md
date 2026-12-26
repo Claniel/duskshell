@@ -36,13 +36,21 @@ MADE FOR FINGERS
 • Use two fingers to change the text size or move to the next terminal.
 • Hide the keyboard and read on the whole screen.
 
+LESS TYPING
+Up to three suggestions appear above the keys while you type a command: running screen and tmux sessions, your saved commands, and what was typed on the server before. A tap writes the rest of the line. Return is up to you.
+
 COMMANDS AND HISTORY
 Save the commands you use often and type them with one tap. Search what was typed on the server before, in bash, zsh or fish.
+
+SHARED SCREEN SESSIONS THAT FIT
+Join with screen -x while someone has a big window open, and the session takes the size of your phone. When you leave it, the others get their size back.
 
 PICK UP WHERE YOU LEFT OFF
 iOS ends connections shortly after you leave an app. Duskshell connects again when you return. Turn on "Keep my work running" and your programs continue on the server while you are away. This needs tmux on the server.
 
 CAREFUL WITH YOUR SECRETS
+• Connections to your servers are encrypted, and one screen shows how.
+• Switch from a password to a key in one step.
 • Passwords and private keys are kept in the Keychain of this device and are in no backup.
 • You see the fingerprint of a server on your first visit. If it ever changes, Duskshell warns you before you log in.
 • You can lock the app with Face ID or Touch ID.
@@ -82,6 +90,7 @@ Duskshell is an SSH client. You can review it without a server or an account:
 3. Type "cat a" and double tap the text. This sends Tab, which completes the long file name.
 4. Tap the button with four squares above the keyboard to open the panel with Keys, Commands, History and Themes.
 5. Hold a word to mark and copy it.
+6. Type "screen -x" and tap a suggestion above the keys. It only writes the text.
 
 Local network: iOS may ask for this permission when the user connects to a server in their own network. The practice server does not need it.
 

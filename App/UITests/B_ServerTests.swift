@@ -308,7 +308,7 @@ final class B_ServerTests: PhoneTest {
         control("face?\(phone)&enroll")
         start()
         tap("bar.settings")
-        for _ in 0..<3 where !find("settings.lock").isHittable { app.swipeUp() }
+        for _ in 0..<5 where !find("settings.lock").isHittable { app.swipeUp() }
         find("settings.lock").switches.firstMatch.tap()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for name in ["OK", "Allow"] where springboard.buttons[name].waitForExistence(timeout: 2) { springboard.buttons[name].tap() }
@@ -341,6 +341,129 @@ final class B_ServerTests: PhoneTest {
         XCTAssertFalse(find("list.practice").isHittable, "open without a face after a new start")
         control("face?\(phone)&match")
         wait("the app stays locked after a new start") { find("list.practice").isHittable }
+    }
+
+    // MARK: Suggestions, a shared screen, protection
+
+    private var chips: [XCUIElement] {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chip.'")).allElementsBoundByIndex
+    }
+
+    /// Somebody sits at a big window in a session of `screen`, and the phone joins.
+    func testA_SharedScreen() {
+        XCTAssertEqual(control("bigscreen"), "50 200", "the big window did not come up")
+        start()
+        addServer(name: "Shared", password: password)
+        tap("form.connect")
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
+
+        // The name comes from the server.
+        type("screen -x")
+        let chip = find("chip.screen -x work")
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "the running session is not suggested")
+        picture("85-suggestion-real-screen")
+        chip.tap()
+        see("$ screen -x work")
+        type("\n")
+        // By itself, without a key.
+        let typing = height
+        wait("the session does not fit the phone: \(control("screensize"))", within: 25) { control("screensize").hasPrefix("\(typing) ") }
+        see("big$")
+        type("echo from-the-phone\n")
+        wait("no answer inside of the shared screen") { rows.contains("from-the-phone") }
+        picture("86-shared-screen-fits")
+
+        // The keyboard goes away: more rows, and the session follows.
+        tap("keys.hide")
+        wait("the session does not follow", within: 25) { height > typing + 5 && control("screensize").hasPrefix("\(height) ") }
+        picture("87-shared-screen-reading")
+        tap("keys.show")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        wait("the session does not come back", within: 25) { height == typing && control("screensize").hasPrefix("\(typing) ") }
+
+        // Somebody else changes it, and the menu brings it back.
+        control("bigfits")
+        wait("the big one could not take it back", within: 10) { control("screensize") == "50 200" }
+        menu("Fit to this screen")
+        wait("the menu does not fit it", within: 15) { control("screensize").hasPrefix("\(typing) ") }
+
+        // Ctrl+A D: the others get their size back.
+        tap("key.ctrl")
+        type("a")
+        type("d")
+        see("dusk:~$", within: 15)
+        wait("the others did not get their size back", within: 25) { control("screensize") == "50 200" }
+        menu("Fit to this screen")
+        XCTAssertTrue(app.alerts["Nothing is shared here"].waitForExistence(timeout: 10))
+        picture("88-nothing-shared")
+        app.alerts.buttons["OK"].tap()
+        control("endscreen")
+    }
+
+    /// Nothing that the server does not show may ever become a suggestion.
+    func testB_NoSuggestionsForPasswords() {
+        start()
+        addServer(name: "Web server", password: password)
+        tap("form.connect")
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
+        type("clear; read -s -p 'Password: ' x; echo\n")
+        see("Password: ")
+        type("screen -hunter2")
+        usleep(1_500_000)
+        XCTAssertTrue(chips.isEmpty, "suggestions at a question for a password")
+        type("\n")
+        // Looks like a shell, but shows nothing.
+        type("clear; read -s -p 'vault$ ' x; echo\n")
+        see("vault$ ")
+        type("screen -hunter3")
+        sleep(3)
+        XCTAssertTrue(chips.isEmpty, "suggestions for something that is not shown")
+        type("\n")
+        usleep(500_000)
+        type("clear\n")
+        type("screen -")
+        wait("no suggestions at the prompt", within: 15) { !chips.isEmpty }
+        XCTAssertFalse(chips.contains { $0.label.contains("hunter") }, "a password became a suggestion")
+    }
+
+    /// How the connection is protected, and a key instead of the password.
+    func testC_ProtectionAndKey() {
+        control("nokeys")
+        start()
+        addServer(name: "Web server", password: password)
+        tap("form.connect")
+        tap("hostkey.trust", wait: 40)
+        see("dusk:~$", within: 40)
+        menu("Encrypted connection")
+        let print = find("protection.fingerprint")
+        XCTAssertTrue(print.waitForExistence(timeout: 8))
+        XCTAssertTrue(print.label.contains(control("fingerprint")), print.label)
+        XCTAssertTrue(find("protection.cipher").label.contains("AES-256-GCM"), find("protection.cipher").label)
+        XCTAssertTrue(find("protection.login").label.contains("the password"))
+        picture("89-protection")
+        for _ in 0..<3 where !find("protection.key").isHittable { app.swipeUp() }
+        tap("protection.key")
+        let yes = app.buttons["Make the key"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 5), "nobody asked")
+        picture("90-key-question")
+        yes.tap()
+        XCTAssertTrue(find("protection.key.done").waitForExistence(timeout: 40), "the key was not taken: \(find("protection.key.failed").exists ? find("protection.key.failed").label : "no answer")")
+        picture("91-key-done")
+        tap("protection.done")
+        XCTAssertTrue(control("keys").hasSuffix("1"), "not one key on the server: \(control("keys"))")
+
+        // From now on with the key.
+        menu("Disconnect")
+        tap("server.Web server")
+        see("dusk:~$", within: 40)
+        menu("Encrypted connection")
+        XCTAssertTrue(find("protection.login").waitForExistence(timeout: 8))
+        XCTAssertTrue(find("protection.login").label.contains("a key"), find("protection.login").label)
+        XCTAssertFalse(find("protection.key").exists, "it is offered once more")
+        tap("protection.done")
+        control("nokeys")
     }
 
     /// The history of the shell, read through a second channel, and the password for a question like the one of sudo.

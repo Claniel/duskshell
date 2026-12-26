@@ -105,6 +105,14 @@ Terminal, typing:
  [ keyboard of the iPhone     ]
 ```
 
+With suggestions:
+```
+ root@web:~# screen -x _
+ (work) (games)                    <- as wide as their words, at most three
+ ------ light --------------
+ esc tab ctrl alt / | ~ - ^C  (::) [hide]
+```
+
 The panel, where the keyboard was:
 ```
  ------ light --------------
@@ -122,6 +130,8 @@ Terminal, reading: the row goes too, only one narrow strip with the name and the
 * `ctrl` and `alt` have three clearly different faces: plain, **outlined in light** (for the next key), **filled with light and underlined** (stays on). Shape and not only colour, and VoiceOver says it.
 * A key answers when the finger goes down, by colour and a light tap in the hand. The fingers must not wait for the screen.
 * The key that pastes appears in the row only while something new lies on the clipboard.
+
+* **Suggestions** are pills on the ground of the keys. What stands on the prompt already is quiet, what the tap adds has the accent. They lie over the last rows and take no room of their own. If the line that is typed stands down there, the whole text moves up by those rows once and then stays, so nothing jumps while they come and go. A program for the whole screen gets the whole height back.
 
 ## Movement
 Short and quiet, about a third of a second, always the same curve: the chosen tab glides, a card gives way under the finger, the neighbour comes in from its side, the panel lies there when the keyboard slides away. With "Reduce motion" nothing moves, it only changes.

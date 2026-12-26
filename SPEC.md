@@ -21,6 +21,7 @@ A clean, dark SSH terminal. You save a server once (name, address, port, passwor
   - **Commands:** saved ones. A tap types a command without Return, holding it gives run, edit, delete.
   - **History:** what was typed on the server before, newest first, each once, with a search field. Read from the file of the shell (bash, zsh, fish) through a second channel of the same login when the tab is opened. Only shown, never stored.
   - **Themes:** small pictures of each, a tap changes the terminal at once. Smaller and bigger letters.
+- **Suggestions:** at most three, directly above the key row, only while somebody types a command behind the prompt of a shell. First the sessions of `screen` and `tmux` that are running, where such a name belongs, then the saved commands, the history of the server, and common commands. A tap writes the rest, without Return. Nothing that the server does not show, and nothing while a program has the whole screen. They never cover the line that is typed, and the server never hears of another size because of them. Can be switched off.
 - The row can be rearranged in the settings. Bluetooth keyboards work with all combinations.
 - The iPhone must not "help": no autocorrect, no capital letter, no smart quotes, no suggestions. Dictation and emoji may work.
 
@@ -38,6 +39,7 @@ A clean, dark SSH terminal. You save a server once (name, address, port, passwor
 - First visit: the fingerprint of the server is shown, once. If it ever changes, a clear warning stops the login. Never skip this quietly.
 - iOS ends connections about half a minute after the app goes to the background. The app says so honestly, keeps the picture, and reconnects by itself on return.
 - Per server a switch **"Keep my work running"**: uses `tmux` on the server (`new-session -A`), so that after a break one is exactly where one was. If the server has no tmux, it says how to install it and works without.
+- **A shared `screen`** takes the size of the phone after somebody has joined it, and after every change of the size that has settled. Asked and told in a second channel, never typed. Those who are still in it get their size back afterwards. Can be switched off, and done by hand from the menu.
 - Several terminals open at once, also several on one server. Change by swiping on the small bars at the top, with two fingers to the side, or from the list "Open".
 - One tap on a card connects. One stays in the list until the terminal is ready. If it fails, the card says so, and a tap on it says why.
 - Errors in plain words with what to do: wrong password, nobody answers at this address, refused (wrong port?), too old encryption, no internet.
@@ -45,6 +47,8 @@ A clean, dark SSH terminal. You save a server once (name, address, port, passwor
 **Safety**
 - Passwords and keys only in the Keychain, only on this device, only while it is unlocked. Never in a log, a backup, a crash report or the clipboard.
 - Optional lock with Face ID. The picture in the app switcher is covered.
+- The menu of a terminal shows how its connection is protected: only what both sides have really agreed on, and the fingerprint.
+- A key instead of the password in one step, for a server that is connected: make it, add its public line on the server, log in with it once, and only then change the saved server. The password stays valid on the server, and in the Keychain for `sudo`.
 - Login with a key: make an Ed25519 key in the app and copy its public part, or paste an existing OpenSSH key. After the password works, not before.
 
 **Practice server**
@@ -76,6 +80,12 @@ public protocol TerminalConnection: Sendable {
     func resize(_ size: TerminalSize) async
     func answer(_ question: HostKeyQuestion, trust: Bool) async
     func history() async -> HistoryAnswer
+    func typedBefore() async -> [String]?                             // for the suggestions
+    func sessions(of program: SessionProgram) async -> [RunningSession]?
+    func surroundings() async -> Surroundings                         // screen, tmux, or nothing shared
+    func fit(_ screen: SharedScreen) async -> FitAnswer
+    func giveSizeBack(_ screen: SharedScreen) async
+    func facts() async -> ConnectionFacts?                            // what protects it
     func close() async
 }
 // SSHConnection(server:credentials:knownHosts:keepAlive:) and PracticeConnection() implement it.
