@@ -18,8 +18,9 @@ public enum ShellPrompt {
             // `root@web:~#`, but not `mydb=#`.
             return !(before.map { "=-('\"".contains($0) } ?? false)
         case "%":
-            // `me@web ~ %`, but not `100%`.
-            return before?.isNumber != true
+            // `me@web ~ %` and `web1%`, but not `100%`.
+            let word = text.dropLast().split(separator: " ").last ?? ""
+            return word.isEmpty || text.dropLast().last == " " || !word.allSatisfy { $0.isNumber || $0 == "." || $0 == "," }
         default:
             // Some themes put their sign at the beginning: `➜  ~ git:(main)`.
             return signs.contains(last) || text.first.map { firstSigns.contains($0) } == true

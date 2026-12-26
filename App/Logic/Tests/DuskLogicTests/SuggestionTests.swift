@@ -23,14 +23,14 @@ private struct Glass {
     @Test func promptsAreFound() {
         for prompt in [
             "root@web:~# ", "ina@web:/var/www$ ", "[root@web ~]# ", "me@mac ~ % ", "me@web ~> ", "❯ ", "➜  ~ ", "➜  site git:(main) ✗ ", "/ # ", "$ ",
-            "sh-5.1$ ", "└─$ ", "(venv) root@web:~# ", "bash-5.2# ", "PS /root> ", "you@practice:~$ ",
+            "sh-5.1$ ", "└─$ ", "web1% ", "25a6f348ed45% ", "% ", "(venv) root@web:~# ", "bash-5.2# ", "PS /root> ", "you@practice:~$ ",
         ] { #expect(ShellPrompt.isOne(prompt), "\(prompt)") }
     }
 
     @Test func everythingElseIsNotAPrompt() {
         for line in [
             "", "   ", "Password: ", "root@203.0.113.5's password: ", "[sudo] password for ina: ", "Парола: ", "Enter passphrase for key '/root/.ssh/id': ",
-            "mysql> ", "MariaDB [(none)]> ", ">>> ", "> ", "sqlite> ", "mydb=# ", "mydb=> ", "mydb-# ", "Do you want to continue? [Y/n] ", "100%", ":", "/",
+            "mysql> ", "MariaDB [(none)]> ", ">>> ", "> ", "sqlite> ", "mydb=# ", "mydb=> ", "mydb-# ", "Do you want to continue? [Y/n] ", "100%", "backup 45.3% ", ":", "/",
             "Verification code: ", "root@web:~# ls", "Password for me@example.org> ",
         ] { #expect(!ShellPrompt.isOne(line), "\(line)") }
     }
@@ -205,6 +205,13 @@ private struct Glass {
         _ = line.sent([0x7F], rows: { nil })
         glass.rows[0].removeLast()
         #expect(line.shown(in: glass.atCursor) == "echo Здравей ")
+    }
+
+    @Test func fishChangesTheCase() {
+        var line = TypedLine(), glass = Glass(rows: ["ina@web ~> "])
+        _ = line.sent(bytes("screen -x"), rows: { glass.atCursor })
+        glass.echo("screen -X")
+        #expect(line.shown(in: glass.atCursor) == "screen -x")
     }
 
     @Test func signsInTheOutput() {

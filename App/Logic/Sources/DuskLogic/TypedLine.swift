@@ -171,7 +171,8 @@ public struct TypedLine: Sendable, Equatable {
         var seen = rows.line
         for step in 0...rows.above.count {
             if step > 0 { seen = rows.above[rows.above.count - step] + seen }
-            if seen == wanted {
+            // fish writes its own suggestion in grey, and with it big letters where small ones were typed.
+            if seen == wanted || seen.count == wanted.count && seen.lowercased() == wanted.lowercased() {
                 agrees = true
                 return text
             }
