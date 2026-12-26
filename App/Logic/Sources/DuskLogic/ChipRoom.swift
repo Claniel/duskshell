@@ -19,10 +19,11 @@ public enum ChipRoom {
         return result
     }
 
-    /// Whole rows of text, so that no letter is cut when the text makes room. High enough for a finger.
-    public static func rows(cell: Double, atLeast height: Double = 29) -> Int {
+    /// Whole rows of text, so that no letter is cut when the text makes room. Together with `rest`, the piece of a row
+    /// that is left over anyway, high enough for a finger.
+    public static func rows(cell: Double, rest: Double = 0, atLeast height: Double = 29) -> Int {
         guard cell > 0 else { return 2 }
-        return max(1, Int((height / cell).rounded(.up)))
+        return max(1, Int(((height - rest) / cell).rounded(.up)))
     }
 
     /// How many rows the text is moved up. `below`: rows under the cursor that it could use. Once moved it stays, so that

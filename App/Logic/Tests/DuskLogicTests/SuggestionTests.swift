@@ -368,6 +368,8 @@ private struct Glass {
     @Test func wholeRows() {
         #expect(ChipRoom.rows(cell: 15.8) == 2 && ChipRoom.rows(cell: 14.5) == 2 && ChipRoom.rows(cell: 9) == 4 && ChipRoom.rows(cell: 30) == 1)
         #expect(ChipRoom.rows(cell: 0) == 2)
+        // The piece of a row that is left over anyway counts too.
+        #expect(ChipRoom.rows(cell: 15.8, rest: 14) == 1 && ChipRoom.rows(cell: 15.8, rest: 7) == 2 && ChipRoom.rows(cell: 32, rest: 31) == 1)
     }
 
     @Test func theTextMovesOnceAndStays() {

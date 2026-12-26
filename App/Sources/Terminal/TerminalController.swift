@@ -400,21 +400,25 @@ final class TerminalController: UIViewController {
         let isPossible = mode == .typing && !isDead && !session.isScrolledUp && settings.suggests && !session.hasFullScreenProgram
         guard isPossible, lift > 0 || !found.isEmpty else {
             chips.show([], look: settings.look, isSolid: false)
-            return move(terminal, by: 0, cell: 0)
+            return move(terminal, by: 0, height: 0)
         }
         let cell = terminal.cell.height, count = terminal.terminalDimensions.rows
-        let rows = ChipRoom.rows(cell: Double(cell)), cursor = terminal.cursorRow
+        // What is left of the height after the last whole row. If the text can be scrolled, it is at the top, as a piece of a row.
+        let rest = max(0, min(place.bounds.height - CGFloat(count) * cell, cell))
+        let restAbove = terminal.contentSize.height > place.bounds.height ? rest : 0
+        let rows = ChipRoom.rows(cell: Double(cell), rest: Double(rest)), cursor = terminal.cursorRow
         // On a lying phone there may be hardly any room.
         let shown = count >= rows + 3 ? found : []
         let wanted = ChipRoom.lift(now: lift, rows: rows, below: count - 1 - cursor, above: cursor, hasChips: !shown.isEmpty)
         let isHidingTheLine = wanted == 0 && count - 1 - cursor < rows
-        if chipsHeight.constant != CGFloat(rows) * cell { chipsHeight.constant = CGFloat(rows) * cell }
+        let height = CGFloat(rows) * cell + rest
+        if chipsHeight.constant != height { chipsHeight.constant = height }
         chips.show(isHidingTheLine ? [] : shown, look: settings.look, isSolid: wanted == 0)
-        move(terminal, by: wanted, cell: cell)
+        move(terminal, by: wanted, height: wanted == 0 ? 0 : CGFloat(wanted) * cell + restAbove)
     }
 
-    private func move(_ terminal: DuskTerminalView, by rows: Int, cell: CGFloat) {
-        let frame = place.bounds.offsetBy(dx: 0, dy: -CGFloat(rows) * cell)
+    private func move(_ terminal: DuskTerminalView, by rows: Int, height: CGFloat) {
+        let frame = place.bounds.offsetBy(dx: 0, dy: -height)
         guard terminal.superview === place, rows != lift || abs(terminal.frame.minY - frame.minY) > 0.1 else { return }
         lift = rows
         UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
