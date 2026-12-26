@@ -214,12 +214,13 @@ struct PillBar: View {
                 Button { manager.wanted = .protection(session) } label: { Label(T("Encryption"), systemImage: "lock") }
             }
             Button { session.terminal.selectAll(nil) } label: { Label(T("Select all"), systemImage: "selection.pin.in.out") }
+            Button { manager.wanted = .help } label: { Label(T("Help"), systemImage: "questionmark.circle") }
+            // Last, because it brings its own lines above and below.
             ControlGroup {
                 Button { AppSettings.shared.changeLetters(by: -1) } label: { Label(T("Smaller letters"), systemImage: "textformat.size.smaller") }
                 Button { AppSettings.shared.changeLetters(by: 1) } label: { Label(T("Bigger letters"), systemImage: "textformat.size.larger") }
             }
             .controlGroupStyle(.compactMenu)
-            Button { manager.wanted = .help } label: { Label(T("Help"), systemImage: "questionmark.circle") }
         }
         Button(role: .destructive) { manager.close(session) } label: { Label(T("Disconnect"), systemImage: "xmark") }
     }
