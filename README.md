@@ -31,6 +31,8 @@ A calm, dark SSH terminal for the iPhone and the iPad. You save a server once, t
   <img src="docs/marking.png" width="24%" alt="Marked text with two handles and the menu for copying">
   <img src="docs/reading.png" width="24%" alt="The keyboard is hidden, the whole screen is for reading">
   <img src="docs/login.png" width="24%" alt="The form for a server: address, port, user, password">
+  <img src="docs/suggestions.png" width="24%" alt="Three suggestions above the keys while a command is typed">
+  <img src="docs/protection.png" width="24%" alt="How the connection is encrypted, and the fingerprint of the server">
 </p>
 
 ## Onto your iPhone
