@@ -90,14 +90,10 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("settings.privacy")
                         NavigationLink(T("Thanks and licences"), value: SettingsPage.thanks)
                             .accessibilityIdentifier("settings.thanks")
-                        Link(destination: AppInfo.page) {
-                            HStack {
-                                Text(T("Questions and source code"))
-                                Spacer()
-                                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.mist)
-                            }
-                        }
-                        .accessibilityIdentifier("settings.page")
+                        link(T("Questions and source code"), to: AppInfo.page)
+                            .accessibilityIdentifier("settings.page")
+                        link(T("Claniel on GitHub"), to: AppInfo.maker)
+                            .accessibilityIdentifier("settings.maker")
                     } footer: {
                         Text(verbatim: "\(AppInfo.name) \(AppInfo.version) (\(AppInfo.build))").foregroundStyle(Color.mist)
                     }
@@ -124,6 +120,17 @@ struct SettingsScreen: View {
             } message: { Text(T("Set one in the settings of the phone first. Without it there is nothing that could lock the app.")) }
         }
         .tint(.glow)
+    }
+
+    /// A row that leaves the app.
+    private func link(_ title: String, to page: URL) -> some View {
+        Link(destination: page) {
+            HStack {
+                Text(title)
+                Spacer()
+                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.mist)
+            }
+        }
     }
 
     /// Switching it on and off both need the face, otherwise anybody could switch it off.
