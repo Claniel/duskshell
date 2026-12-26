@@ -35,31 +35,36 @@ def screen_size():
 
 def big_screen():
     """Somebody at a computer with a big window, 200 letters wide, in a session of `screen` with the name work."""
-    as_user("screen -S work -X quit")
-    inside, outside = pty.openpty()
-    name = os.ttyname(outside)
-    fcntl.ioctl(outside, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 200, 0, 0))
-    run("sudo", "chown", "dusktest", name)
-    shell = "tty > ~/window-tty; PS1='big$ ' exec bash --norc"
-    subprocess.Popen(["sudo", "-u", "dusktest", "-H", "env", "TERM=xterm-256color", "screen", "-S", "work", "sh", "-c", shell],
-                     stdin=outside, stdout=outside, stderr=outside, start_new_session=True,
-                     preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
+    as_user("screen -S work -X quit; rm -f ~/window-tty")
+    # A login of its own, as the app has one. The key for it does not lie where the tests look for keys.
+    if not os.path.exists("/tmp/helper"):
+        run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "/tmp/helper")
+        subprocess.run(["sudo", "-u", "dusktest", "sh", "-c", "cat > ~dusktest/.helper_keys"], stdin=open("/tmp/helper.pub"))
+    shell = "tty > ~/window-tty; PS1='big$ '; export PS1; exec bash --norc"
+    child, keyboard = pty.fork()
+    if child == 0:
+        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 200, 0, 0))
+        os.execvpe("ssh", ["ssh", "-tt", "-q", "-p", "2222", "-i", "/tmp/helper", "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
+                           "-o", "UserKnownHostsFile=/dev/null", "dusktest@127.0.0.1", f'screen -S work sh -c "{shell}"'],
+                   {**os.environ, "TERM": "xterm-256color"})
+    said = []
 
     def read():
         try:
-            while os.read(inside, 65536):
-                pass
+            while True:
+                said.append(os.read(keyboard, 65536))
+                del said[:-20]
         except OSError:
             pass
     threading.Thread(target=read, daemon=True).start()
-    big["keyboard"] = inside
+    big["keyboard"] = keyboard
     size = ""
-    for _ in range(40):
+    for _ in range(60):
         time.sleep(0.25)
         size = screen_size()
         if size == "50 200":
-            break
-    return size
+            return size
+    return f"{size} {b''.join(said)[-400:]!r}"
 
 
 class Control(http.server.BaseHTTPRequestHandler):

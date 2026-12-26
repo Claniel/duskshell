@@ -36,6 +36,7 @@ PidFile /tmp/sshd/pid
 UsePAM yes
 PasswordAuthentication yes
 AllowUsers dusktest
+AuthorizedKeysFile .ssh/authorized_keys .helper_keys
 AcceptEnv LANG
 C
 chmod 700 /tmp/sshd
