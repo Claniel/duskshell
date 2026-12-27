@@ -122,6 +122,8 @@ Started by hand: Actions, iPhone. `what`: build, test, ipa, or several (`test ip
 | 52009601437 | 59dee32 | small, big, oldest, all tests | small and big got no Mac, on the third one Homebrew did not start. It is asked again now |
 | 52011462155 | 0b5b40e | small and big on macOS 15, oldest, all tests | small, big: 32 of 32. oldest: 31 of 32, one login stood still after the question about the fingerprint. The menu had become too high for the screen with its two new lines, so it is shorter now |
 | 52017742389 | bced5ee | middle, small on macOS 15, big, oldest, all tests, ipa | small: 32 of 32. middle: 31 of 32, once the simulator could not end the app. ipa: built. big and oldest got no Mac |
+| 52022713861 | 3209801 | middle, big on macOS 15, oldest, all tests, ipa | middle and big: 32 of 32. oldest and ipa got no Mac |
+| 52027909471 | 3209801 | oldest, all tests, ipa | oldest: 32 of 32. ipa: built |
 
 ### Later
 - A `screen` on a server behind the first one: only by hand with its keys.
