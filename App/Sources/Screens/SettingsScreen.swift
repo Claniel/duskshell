@@ -71,7 +71,17 @@ struct SettingsScreen: View {
                             Text(T("normal")).tag(AppSettings.Pace.normal)
                             Text(T("fast")).tag(AppSettings.Pace.fast)
                         }
+                        Toggle(T("Suggestions while typing"), isOn: $settings.suggests)
+                            .accessibilityIdentifier("settings.suggests")
                         Toggle(T("Vibration"), isOn: $settings.vibration)
+                    }
+                    Section {
+                        Toggle(T("Fit a shared screen to this phone"), isOn: $settings.fitsScreen)
+                            .accessibilityIdentifier("settings.fits")
+                    } header: {
+                        Text(T("Shared terminals"))
+                    } footer: {
+                        Text(T("When several people are in one session of screen, all of them see it in the size of your phone until you leave.")).foregroundStyle(Color.mist)
                     }
                     Section {
                         Toggle(T("Lock with %@", Lock.name), isOn: lock)

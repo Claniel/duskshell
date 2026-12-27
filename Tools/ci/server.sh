@@ -36,12 +36,18 @@ PidFile /tmp/sshd/pid
 UsePAM yes
 PasswordAuthentication yes
 AllowUsers dusktest
+AuthorizedKeysFile .ssh/authorized_keys .helper_keys
 AcceptEnv LANG
 C
 chmod 700 /tmp/sshd
 sudo chown -R root /tmp/sshd
 sudo /usr/sbin/sshd -f /tmp/sshd/config -E /tmp/sshd.log
-command -v tmux > /dev/null || brew install --quiet tmux > /dev/null
+# Homebrew sometimes stumbles on a Mac that has just started.
+for _ in 1 2 3; do
+  command -v tmux > /dev/null && break
+  brew install --quiet tmux > /dev/null || sleep 10
+done
+command -v tmux > /dev/null
 python3 Tools/ci/control.py > /tmp/control.log 2>&1 &
 {
   echo "TEST_RUNNER_DUSK_PASSWORD=$password"

@@ -13,8 +13,12 @@ struct SavedServer: Codable, Hashable, Identifiable {
     var login: Login = .password
     /// The number of its tile, see `Palette.tiles`. nil in lists of version 0.1.
     var tile: Int?
+    /// The app logs in with a key, and the password stays in the Keychain for `sudo`. nil in lists of version 1.0 (1).
+    var keepsPassword: Bool?
 
     var id: UUID { server.id }
+
+    var hasPassword: Bool { login == .password || keepsPassword == true }
 
     /// What stands in the list. Without a name of its own, a server is called by its address.
     var title: String { server.name.isEmpty ? server.host : server.name }
@@ -32,6 +36,8 @@ struct SavedKey: Codable, Hashable, Identifiable {
     var name: String
     /// The line for `authorized_keys`.
     var publicLine: String
+    /// Made by "Use a key instead of the password" for this server.
+    var madeFor: UUID?
 }
 
 /// The servers, the public halves of the keys and the fingerprints. No secret is in these files.
@@ -103,8 +109,9 @@ final class ServerStore {
         }
         server.server.sessionName = SessionNames.free(server.server.sessionName, taken: Set(sameLogin.map(\.server.sessionName)))
         if server.login == .password {
+            server.keepsPassword = nil
             if let password { try Keychain.save(password, .password, for: server.id) }
-        } else {
+        } else if server.keepsPassword != true {
             try Keychain.delete(.password, for: server.id)
         }
         if let index = servers.firstIndex(where: { $0.id == server.id }) {

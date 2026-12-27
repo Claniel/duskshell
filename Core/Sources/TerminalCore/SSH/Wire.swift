@@ -43,6 +43,10 @@ final class Wire: ChannelDuplexHandler {
     typealias OutboundIn = ByteBuffer
     typealias OutboundOut = ByteBuffer
 
+    /// What each side has offered for the newest keys.
+    private var ourOffer: KeyExchangeOffer?
+    private var theirOffer: KeyExchangeOffer?
+
     private enum Stage {
         case greeting
         case plain
@@ -126,6 +130,28 @@ final class Wire: ChannelDuplexHandler {
         // Done in `pass`, for every packet.
     }
 
+    func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
+        if outgoingCipher == nil, ourOffer == nil { noteOffer(unwrapOutboundIn(data)) }
+        context.write(data, promise: promise)
+    }
+
+    /// Before there are keys our messages do not come by a cipher, so the first offer is read here.
+    private func noteOffer(_ data: ByteBuffer) {
+        var bytes = data.readableBytesView[...]
+        if bytes.starts(with: "SSH-".utf8) {
+            guard let end = bytes.firstIndex(of: UInt8(ascii: "\n")) else { return }
+            bytes = bytes[(end + 1)...]
+        }
+        guard bytes.count > 6 else { return }
+        ourOffer = KeyExchangeOffer(bytes.dropFirst(5))
+    }
+
+    /// The way to a common secret and the encryption that are in use. nil as long as nothing is encrypted.
+    var agreement: (keyExchange: String, cipher: String)? {
+        guard let outgoingCipher, let way = KeyExchangeOffer.agreed(client: ourOffer, server: theirOffer) else { return nil }
+        return (way, type(of: outgoingCipher).cipherName)
+    }
+
     // MARK: Cutting the stream into packets
 
     private func nextPiece() -> ByteBuffer? {
@@ -150,6 +176,7 @@ final class Wire: ChannelDuplexHandler {
             // length (4), length of the padding (1), number of the message (1)
             switch packet.getInteger(at: packet.readerIndex + 5, as: UInt8.self) {
             case SSHMessageNumber.newKeys: stage = .encrypted
+            case SSHMessageNumber.keyExchangeInit: theirOffer = KeyExchangeOffer(packet.readableBytesView.dropFirst(5))
             case SSHMessageNumber.disconnect:
                 var message = packet
                 message.moveReaderIndex(forwardBy: 5)
@@ -190,6 +217,8 @@ final class Wire: ChannelDuplexHandler {
         switch message.getInteger(at: message.readerIndex, as: UInt8.self) {
         case SSHMessageNumber.disconnect:
             noteGoodbye(message)
+        case SSHMessageNumber.keyExchangeInit:
+            theirOffer = KeyExchangeOffer(message.readableBytesView)
         case SSHMessageNumber.loginFailure:
             isInteractive = false
             var body = message
@@ -223,6 +252,7 @@ final class Wire: ChannelDuplexHandler {
         switch message.getInteger(at: message.readerIndex, as: UInt8.self) {
         case SSHMessageNumber.keyExchangeInit:
             isRenewingKeys = true
+            ourOffer = KeyExchangeOffer(message.readableBytesView)
         case SSHMessageNumber.newKeys:
             // This one still goes out with the old key, everything after it with the new one.
             outgoingCipher = newestCipher

@@ -6,3 +6,4 @@ DerivedData/
 .DS_Store
 App/Generated/
 __pycache__/
+core.[0-9]*

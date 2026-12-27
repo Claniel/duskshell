@@ -1,17 +1,10 @@
 /// The switch "Keep my work running": what is said to the server so that the work goes on in `tmux`.
 enum KeepWorkRunning {
-    /// Programs that people installed themselves are often in places that a login without a terminal does not know.
-    private static let path =
-        "PATH=\"$PATH:/usr/local/bin:/opt/homebrew/bin:/opt/local/bin:/usr/pkg/bin:$HOME/.local/bin:$HOME/bin\"; export PATH; "
-
     private static let managers = ["apt-get", "dnf", "yum", "pacman", "apk", "zypper", "brew", "pkg", "opkg"]
 
-    /// Wrapped in `sh`, because the shell of the person may be fish or csh, which read this differently.
-    private static func inShell(_ script: String) -> String { "exec sh -c '\(script)'" }
-
     /// Asks whether there is a `tmux`. Answers `=tmux 3.5a`, or `=` and the first package manager that it finds.
-    static let question = inShell(
-        path + "if command -v tmux >/dev/null 2>&1; then echo \"=$(tmux -V)\"; else "
+    static let question = ServerScript.inShell(
+        ServerScript.path + "if command -v tmux >/dev/null 2>&1; then echo \"=$(tmux -V)\"; else "
             + "for p in \(managers.joined(separator: " ")); do "
             + "if command -v $p >/dev/null 2>&1; then echo \"=$p\"; exit; fi; done; echo =; fi")
 
@@ -55,8 +48,8 @@ enum KeepWorkRunning {
         let mouse = major > 2 || (major == 2 && minor >= 1) ? " \";\" set-option -t \(name) mouse on" : ""
         // Without being told, `tmux` turns every colour into the nearest of 256.
         let colours = major > 3 || (major == 3 && minor >= 2) ? "-T RGB " : ""
-        return inShell(
-            path + "COLORTERM=truecolor; export COLORTERM; tmux -u \(colours)new-session -A -D -s \(name)\(mouse) || "
+        return ServerScript.inShell(
+            ServerScript.path + "COLORTERM=truecolor; export COLORTERM; tmux -u \(colours)new-session -A -D -s \(name)\(mouse) || "
                 + "exec \"${SHELL:-/bin/sh}\" -l")
     }
 

@@ -153,7 +153,7 @@ final class A_PracticeTests: PhoneTest {
         copy.tap()
         XCTAssertTrue(clipboard.hasPrefix("first sun"), clipboard)
         type("echo ")
-        terminal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).press(forDuration: 0.8)
+        terminal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.8)
         let paste = app.menuItems["Paste"].firstMatch
         XCTAssertTrue(paste.waitForExistence(timeout: 4))
         paste.tap()
@@ -409,7 +409,7 @@ final class A_PracticeTests: PhoneTest {
         XCTAssertTrue(app.buttons["All servers"].firstMatch.waitForExistence(timeout: 5))
         wait("the note stays although it was understood", within: 2) { !find("hint").exists }
         picture("71-menu")
-        app.buttons["One more terminal here"].firstMatch.tap()
+        app.buttons["New terminal here"].firstMatch.tap()
         wait("no second terminal") { find("pills").label == "Practice 2" }
         see("$")
         type("echo this-is-two\n")
@@ -440,6 +440,148 @@ final class A_PracticeTests: PhoneTest {
         wait("it is still open") { !find("open.Practice 2").exists }
         tap("open.Practice")
         see("this-is-one")
+    }
+
+    // MARK: Suggestions
+
+    private var chips: [XCUIElement] {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chip.'")).allElementsBoundByIndex
+    }
+
+    /// The row with the cursor, on the glass. Everything that was typed stands in it.
+    private func lineIsFree(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let all = screen.components(separatedBy: "\n")
+        guard let row = all.lastIndex(where: { $0.contains(text) }) else { return XCTFail("“\(text)” is not there:\n\(screen)", file: file, line: line) }
+        let top = terminal.frame.minY + CGFloat(row) * cell.height, bottom = top + cell.height
+        for chip in chips {
+            XCTAssertGreaterThanOrEqual(chip.frame.minY, bottom - 1, "a suggestion covers the line", file: file, line: line)
+            XCTAssertLessThanOrEqual(chip.frame.maxY, find("key.esc").frame.maxY, file: file, line: line)
+        }
+        XCTAssertGreaterThanOrEqual(top, find("pills").frame.minY, "the line has left at the top", file: file, line: line)
+    }
+
+    func testD_Suggestions() {
+        openPractice()
+        // At the top of an empty screen.
+        type("clear\n")
+        let place = terminal.frame
+        type("screen -x")
+        XCTAssertTrue(find("chip.screen -x work").waitForExistence(timeout: 5), "the running sessions are not suggested")
+        XCTAssertTrue(find("chip.screen -x games").exists)
+        usleep(400_000)
+        picture("80-suggestions-top")
+        lineIsFree("screen -x")
+        XCTAssertEqual(terminal.frame.minY, place.minY, accuracy: 0.5, "the text moves although there is room")
+        XCTAssertEqual(find("chip.screen -x work").label, "Suggestion: screen -x work")
+
+        // One tap writes the rest, and nothing runs.
+        tap("chip.screen -x work")
+        see("$ screen -x work")
+        wait("a suggestion for what stands there already") { chips.isEmpty }
+        XCTAssertEqual(rows.count, 1, "it ran by itself:\n\(screen)")
+        type("\n")
+        see("On a real server")
+
+        // At the lower edge: the text moves up once and then stays.
+        let before = size()
+        type("seq 1 80\n")
+        see("80")
+        type("se")
+        wait("no suggestions at the lower edge") { !chips.isEmpty }
+        usleep(500_000)
+        picture("81-suggestions-bottom")
+        XCTAssertLessThanOrEqual(chips.count, 3)
+        lineIsFree("$ se")
+        let lifted = terminal.frame
+        XCTAssertLessThan(lifted.minY, place.minY, "the text did not make room")
+        XCTAssertEqual(lifted.height, place.height, accuracy: 0.5, "the terminal has another size now")
+        type("q 1 3\n")
+        wait("they stay behind") { chips.isEmpty }
+        type("ec")
+        wait("no suggestions the second time") { !chips.isEmpty }
+        lineIsFree("$ ec")
+        XCTAssertEqual(terminal.frame.minY, lifted.minY, accuracy: 0.5, "the text jumps again")
+        tap("key.ctrl")
+        type("c")
+        wait("they stay after Ctrl+C") { chips.isEmpty }
+
+        // Where the server does not ask for a command there are none.
+        type("sleep 100\n")
+        usleep(400_000)
+        type("screen -x")
+        usleep(900_000)
+        XCTAssertTrue(chips.isEmpty, "suggestions while a program runs")
+        tap("key.ctrl")
+        type("c")
+        type("top\n")
+        usleep(900_000)
+        XCTAssertEqual(terminal.frame.minY, place.minY, accuracy: 0.5, "a program for the whole screen does not get all of it")
+        type("se")
+        usleep(700_000)
+        XCTAssertTrue(chips.isEmpty, "suggestions in a program that has the whole screen")
+        type("q")
+        let after = size()
+        XCTAssertEqual(after.rows, before.rows, "the server was told another size")
+        XCTAssertEqual(after.columns, before.columns)
+
+        // In the panel and while reading there are none, and the text has its whole place.
+        type("ec")
+        wait("none before the panel") { !chips.isEmpty }
+        tap("keys.panel")
+        wait("they stay above the panel") { chips.isEmpty }
+        tap("keys.panel")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        wait("they do not come back") { !chips.isEmpty }
+        tap("key.ctrl")
+        type("c")
+    }
+
+    func testE_SuggestionsLyingAndLong() {
+        openPractice()
+        panel("commands")
+        add("docker compose -f /srv/web/compose.yml logs -f --tail 100", name: "")
+        tap("keys.panel")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        type("seq 1 60\n")
+        type("docker")
+        XCTAssertTrue(find("chip.docker compose -f /srv/web/compose.yml logs -f --tail 100").waitForExistence(timeout: 5), "the saved command is not suggested")
+        XCTAssertEqual(chips.count, 3)
+        usleep(400_000)
+        picture("82-suggestions-long")
+        let edge = app.frame.maxX
+        for chip in chips { XCTAssertLessThanOrEqual(chip.frame.maxX, edge, "a suggestion leaves the glass") }
+        // The rest goes on in the next rows, the line stays free.
+        tap("chip.docker compose -f /srv/web/compose.yml logs -f --tail 100")
+        see("--tail 100")
+        tap("key.ctrl")
+        type("c")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        usleep(1_500_000)
+        type("cat")
+        usleep(900_000)
+        picture("83-suggestions-lying")
+        if !chips.isEmpty { lineIsFree("$ cat") }
+        tap("key.ctrl")
+        type("c")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testF_NoSuggestionsIfSwitchedOff() {
+        start()
+        tap("bar.settings")
+        let toggle = find("settings.suggests")
+        for _ in 0..<4 where !toggle.isHittable { app.swipeUp(velocity: .slow) }
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.switches.firstMatch.value as? String, "0")
+        picture("84-settings-suggestions")
+        tap("bar.servers")
+        tap("list.practice")
+        see("$")
+        type("screen -x")
+        see("$ screen -x")
+        usleep(1_200_000)
+        XCTAssertTrue(chips.isEmpty, "suggestions although they are switched off")
     }
 
     /// The app ended by itself once on iOS 17.5 when the list led back to an open server.

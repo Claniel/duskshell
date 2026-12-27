@@ -22,6 +22,8 @@ final class SessionManager {
         case question(Session, HostKeyQuestion)
         case proof(Session.Proof)
         case help, keyRow
+        /// What protects the connection.
+        case protection(Session)
         /// nil: a new command.
         case command(SavedCommand?)
 
@@ -33,6 +35,7 @@ final class SessionManager {
             case .proof(let proof): "proof \(proof.id)"
             case .help: "help"
             case .keyRow: "keyRow"
+            case .protection(let session): "protection \(session.id)"
             case .command(let command): "command \(command?.id.uuidString ?? "")"
             }
         }
@@ -57,7 +60,10 @@ final class SessionManager {
 
     init() {
         AppSettings.shared.onChange = { [weak self] in
-            self?.sessions.forEach { $0.terminal.apply(.shared) }
+            self?.sessions.forEach {
+                $0.terminal.apply(.shared)
+                $0.suggester.settingsChanged()
+            }
         }
         // As soon as there is a network again, nobody has to wait for the next attempt.
         network.pathUpdateHandler = { [weak self] path in

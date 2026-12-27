@@ -38,6 +38,7 @@ struct HelpView: View {
             Section(T("Fingers on the text")) { ForEach(fingers, content: row) }.listRowBackground(Color.card)
             Section(T("Keys")) {
                 ForEach(keys, content: row)
+                icon("text.cursor", T("While you type a command, up to three suggestions stand above the keys. A tap writes the rest of the line, Return is up to you. They come from sessions that are running, your saved commands and the history of the server. Settings can switch them off."))
                 icon("square.grid.2x2", T("All keys, your commands, the history of the server, and themes."))
                 icon("key.horizontal", T("Types the saved password when sudo asks for it. Before that the phone looks at your face or asks for its code."))
                 icon("keyboard.chevron.compact.down", T("Hides everything, so that the whole screen is for reading."))
@@ -52,6 +53,15 @@ struct HelpView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+            }
+            .listRowBackground(Color.card)
+            Section(T("Several people in one screen")) {
+                Text(T("GNU screen keeps the size of the big window when you join with screen -x. The app fits the session to your phone when you come in and when the keyboard opens or closes. The others then see it in that size too. When you leave with ctrl and a, then d, they get their size back."))
+                Text(T("By hand: tap the small bars at the top and choose “Fit to this screen”."))
+            }
+            .listRowBackground(Color.card)
+            Section(T("Protection")) {
+                Text(T("Every connection to a server is encrypted. Tap the small bars at the top and choose “Encryption” to see how, and to use a key instead of the password."))
             }
             .listRowBackground(Color.card)
             Section(T("When you leave the app")) {
@@ -103,7 +113,9 @@ struct PrivacyScreen: View {
             T("This app collects nothing. There is no account, no advertising, no statistics and no server of ours."),
             T("What you type goes to one place only: the server that you have entered yourself, encrypted with SSH."),
             T("Names, addresses and fingerprints of your servers and your saved commands are stored on this phone. They are part of your own backup, if you make one."),
-            T("The history of a server is only read when you open it, and never stored on the phone."),
+            T("The history of a server is read through your own login: when you open it, and for the suggestions when you type. It stays in memory while the terminal is open and is never stored on the phone. If you switch the suggestions off, it is only read when you open it."),
+            T("The commands that you type in an open terminal are remembered in the same way. What the server does not show while you type it, such as a password, is not used and not kept."),
+            T("The app asks your server which sessions of screen and tmux are running, and which programs have a terminal there, to suggest names and to fit a shared screen. The answers are not stored."),
             T("Passwords and secret keys lie in the Keychain, only on this phone and only while it is unlocked. They are in no backup."),
             T("The clipboard is only read when you choose Paste."),
             T("If you delete the app, everything of it on this phone is gone."),

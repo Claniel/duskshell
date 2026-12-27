@@ -64,20 +64,101 @@ public final class SSHConnection: TerminalConnection {
         driver.eventLoop.execute { [driver] in driver.value?.answer(question, trust: trust) }
     }
 
-    public func history() async -> HistoryAnswer {
-        let reply = await withCheckedContinuation { (continuation: CheckedContinuation<SSHDriver.Reply, Never>) in
+    /// Runs one command in a second channel of the same login. `most`: of more bytes than this only the end is kept.
+    private func ask(_ command: String, most: Int = 262_144) async -> SSHDriver.Reply {
+        await withCheckedContinuation { (continuation: CheckedContinuation<SSHDriver.Reply, Never>) in
             driver.eventLoop.execute { [driver] in
                 guard let value = driver.value else { return continuation.resume(returning: .noAnswer) }
-                // Room for what a .bashrc prints before it.
-                value.ask(ShellHistory.question, most: ShellHistory.mostBytes + 16_384) { continuation.resume(returning: $0) }
+                value.ask(command, most: most) { continuation.resume(returning: $0) }
             }
         }
-        switch reply {
+    }
+
+    /// Room for what a .bashrc prints before the history.
+    private static let mostHistory = ShellHistory.mostBytes + 16_384
+
+    public func history() async -> HistoryAnswer {
+        switch await ask(ShellHistory.question, most: Self.mostHistory) {
         case .text(let bytes): return ShellHistory.read(bytes)
         case .notAllowed: return .notAllowed
         // The newest ones come last, so a part of it would show old ones as if they were new.
         case .cut, .noAnswer: return .noAnswer
         }
+    }
+
+    public func typedBefore() async -> [String]? {
+        guard case .text(let bytes) = await ask(ShellHistory.question, most: Self.mostHistory) else { return nil }
+        return ShellHistory.all(bytes)
+    }
+
+    public func sessions(of program: SessionProgram) async -> [RunningSession]? {
+        guard case .text(let bytes) = await ask(program.question) else { return nil }
+        return program.read(bytes)
+    }
+
+    public func surroundings() async -> Surroundings {
+        guard case .text(let bytes) = await ask(Surroundings.question) else { return .unknown }
+        let found = Surroundings.read(bytes)
+        guard found == .tmux, let client = Surroundings.tmuxTerminal(bytes), case .text(let panes) = await ask(TmuxPane.question),
+            let pane = TmuxPane.read(panes, client: client)
+        else { return found }
+        let inside = Surroundings.read(bytes, pane: pane)
+        return inside == .unknown ? .tmux : inside
+    }
+
+    public func fit(_ screen: SharedScreen) async -> FitAnswer {
+        guard screen.canBeTold, case .text(let bytes) = await ask(screen.fitCommand) else { return .cannot }
+        return screen.read(bytes)
+    }
+
+    public func giveSizeBack(_ screen: SharedScreen) async {
+        guard let command = screen.giveBackCommand else { return }
+        _ = await ask(command)
+    }
+
+    public func facts() async -> ConnectionFacts? {
+        await withCheckedContinuation { continuation in
+            driver.eventLoop.execute { [driver] in continuation.resume(returning: driver.value?.facts) }
+        }
+    }
+
+    // MARK: A key instead of the password
+
+    public enum KeyAnswer: Sendable, Equatable {
+        /// The key stands in the file on the server.
+        case ready
+        /// The file cannot be written.
+        case failed
+        /// The server runs no commands for us, or the connection is gone.
+        case noAnswer
+    }
+
+    /// Adds the public half of a key to `~/.ssh/authorized_keys`. What stands there already stays as it is.
+    public func authorize(_ key: SSHPrivateKey) async -> KeyAnswer {
+        guard let command = AuthorizedKeys.command(adding: key.publicLine), case .text(let bytes) = await ask(command) else { return .noAnswer }
+        switch AuthorizedKeys.read(bytes) {
+        case .added, .wasThere: return .ready
+        case .failed: return .failed
+        case nil: return .noAnswer
+        }
+    }
+
+    /// Logs in with a key once and goes away again, without opening a terminal. nil: it works. The server has to be the
+    /// one that is known already.
+    public static func problem(with key: SSHPrivateKey, at server: Server, knownHosts: any KnownHosts) async -> CloseReason? {
+        let connection = SSHConnection(
+            SSHDriver.Settings(server: server, credentials: .key(key), knownHosts: knownHosts, keepAlive: nil, onlyLogin: true))
+        await connection.start(size: TerminalSize(columns: 80, rows: 24))
+        var isIn = false
+        for await event in connection.events {
+            switch event {
+            case .ready: isIn = true
+            case .hostKey(let question): await connection.answer(question, trust: false)
+            case .closed(let reason): return isIn ? nil : reason
+            case .connecting, .output: break
+            }
+        }
+        return isIn ? nil : .closed
     }
 
     public func close() async {
@@ -92,4 +173,9 @@ public final class SSHConnection: TerminalConnection {
     public func check(within limit: Duration = .seconds(4)) async {
         driver.eventLoop.execute { [driver] in driver.value?.check(within: limit) }
     }
+}
+
+/// Whoever looks at it with a mirror sees nothing of the login, and does not walk through a network that is running.
+extension SSHConnection: CustomReflectable {
+    public var customMirror: Mirror { Mirror(self, children: []) }
 }

@@ -37,6 +37,10 @@ final class TerminalController: UIViewController {
     private lazy var panel = UIHostingController(rootView: PanelBody(model: model))
     private lazy var readingBar = ReadingBar { [weak self] in self?.go(.typing) }
     private let endButton = UIButton(configuration: .filled())
+    private let chips = ChipsView()
+    private var chipsHeight: NSLayoutConstraint!
+    /// How many rows the text is moved up, so that the suggestions do not lie on the line that is typed.
+    private var lift = 0
     private let sizeLabel = UILabel()
     private var hideSizeLabel: Task<Void, Never>?
 
@@ -108,6 +112,9 @@ final class TerminalController: UIViewController {
         endButton.translatesAutoresizingMaskIntoConstraints = false
         endButton.addAction(UIAction { [weak self] _ in self?.session?.terminal.backToTheEnd() }, for: .touchUpInside)
         view.insertSubview(endButton, aboveSubview: place)
+        chips.translatesAutoresizingMaskIntoConstraints = false
+        chips.onTake = { [weak self] in self?.session?.suggester.take($0) }
+        view.insertSubview(chips, aboveSubview: place)
 
         edge.addTarget(self, action: #selector(pulledFromTheEdge))
         edge.edges = .left
@@ -122,6 +129,7 @@ final class TerminalController: UIViewController {
         readingHeight = readingBar.heightAnchor.constraint(equalToConstant: ReadingBar.height)
         topGap = place.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: PillBar.height)
         padHeight = pad.heightAnchor.constraint(equalToConstant: 0)
+        chipsHeight = chips.heightAnchor.constraint(equalToConstant: 32)
         let safe = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             topGap,
@@ -146,6 +154,11 @@ final class TerminalController: UIViewController {
             ground.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             ground.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             ground.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            chips.leadingAnchor.constraint(equalTo: place.leadingAnchor),
+            chips.trailingAnchor.constraint(equalTo: place.trailingAnchor),
+            chips.bottomAnchor.constraint(equalTo: place.bottomAnchor),
+            chipsHeight,
 
             endButton.trailingAnchor.constraint(equalTo: place.trailingAnchor, constant: -8),
             endButton.bottomAnchor.constraint(equalTo: place.bottomAnchor, constant: -10),
@@ -197,11 +210,18 @@ final class TerminalController: UIViewController {
         model.isSearching = false
         model.session = new
         let terminal = new.terminal
+        lift = 0
         terminal.frame = place.bounds
         terminal.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         place.addSubview(terminal)
         terminal.onSticky = { [weak self] in self?.showSticky() }
-        terminal.onCursor = { [weak self] in self?.moveLight($0) }
+        terminal.onCursor = { [weak self] in
+            self?.moveLight($0)
+            self?.placeChips()
+        }
+        old?.suggester.onChange = nil
+        new.suggester.onChange = { [weak self] in self?.placeChips() }
+        new.fitter.onFit = { [weak self] in self?.tellFit() }
         terminal.onLetterSize = { [weak self] in self?.tellSize($0) }
         terminal.onPaste = { [weak self] in self?.pasted() }
         terminal.pasteConfiguration = UIPasteConfiguration(forAccepting: NSString.self)
@@ -238,6 +258,7 @@ final class TerminalController: UIViewController {
         showSticky()
         watch()
         view.setNeedsLayout()
+        placeChips()
     }
 
     /// 1: the new one lies to the right, -1: to the left, 0: nothing to slide.
@@ -276,6 +297,7 @@ final class TerminalController: UIViewController {
         guard view.window != nil, place.bounds.height > 40 else { return }
         if mode == .typing, !isDead { SessionManager.shared.area = place.bounds.size }
         session?.begin()
+        placeChips()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -303,6 +325,7 @@ final class TerminalController: UIViewController {
         isArriving = old == .panel && new == .typing
         focus()
         arrange()
+        placeChips()
         onMode?(new)
         let isStill = UIAccessibility.isReduceMotionEnabled
         if old == .reading || new == .reading {
@@ -365,6 +388,42 @@ final class TerminalController: UIViewController {
         let text: NSLayoutConstraint = isRaised ? textStays : textAboveKeys
         (isRaised ? textAboveKeys : textStays).isActive = false
         text.isActive = true
+    }
+
+    // MARK: Suggestions
+
+    /// They lie over the last rows, directly above the keys. If the line that is typed stands there, the whole text moves
+    /// up once and stays, so nothing jumps while they come and go. Its size does not change.
+    private func placeChips() {
+        guard let session, place.bounds.height > 40, !session.terminal.isMarking else { return }
+        let terminal = session.terminal, found = session.suggester.chips
+        let isPossible = mode == .typing && !isDead && !session.isScrolledUp && settings.suggests && !session.hasFullScreenProgram
+        guard isPossible, lift > 0 || !found.isEmpty else {
+            chips.show([], look: settings.look, isSolid: false)
+            return move(terminal, by: 0, height: 0)
+        }
+        let cell = terminal.cell.height, count = terminal.terminalDimensions.rows
+        // What is left of the height after the last whole row. If the text can be scrolled, it is at the top, as a piece of a row.
+        let rest = max(0, min(place.bounds.height - CGFloat(count) * cell, cell))
+        let restAbove = terminal.contentSize.height > place.bounds.height ? rest : 0
+        let rows = ChipRoom.rows(cell: Double(cell), rest: Double(rest)), cursor = terminal.cursorRow
+        // On a lying phone there may be hardly any room.
+        let shown = count >= rows + 3 ? found : []
+        let wanted = ChipRoom.lift(now: lift, rows: rows, below: count - 1 - cursor, above: cursor, hasChips: !shown.isEmpty)
+        let isHidingTheLine = wanted == 0 && count - 1 - cursor < rows
+        let height = CGFloat(rows) * cell + rest
+        if chipsHeight.constant != height { chipsHeight.constant = height }
+        chips.show(isHidingTheLine ? [] : shown, look: settings.look, isSolid: wanted == 0)
+        move(terminal, by: wanted, height: wanted == 0 ? 0 : CGFloat(wanted) * cell + restAbove)
+    }
+
+    private func move(_ terminal: DuskTerminalView, by rows: Int, height: CGFloat) {
+        let frame = place.bounds.offsetBy(dx: 0, dy: -height)
+        guard terminal.superview === place, rows != lift || abs(terminal.frame.minY - frame.minY) > 0.1 else { return }
+        lift = rows
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            terminal.frame = frame
+        }
     }
 
     // MARK: Searching in the panel
@@ -544,6 +603,7 @@ final class TerminalController: UIViewController {
         readingBar.name = session.title
         let showsEnd = session.isScrolledUp
         UIView.animate(withDuration: 0.15) { self.endButton.alpha = showsEnd ? 1 : 0 }
+        placeChips()
         stripBox.isHidden = session.phase == .open
         if session.phase == .open { moveLight(session.terminal.caretFrame.midX) }
         if isDead == session.isLive {
@@ -565,7 +625,19 @@ final class TerminalController: UIViewController {
 
     private func tellSize(_ size: CGFloat) {
         let grid = session?.terminal.terminalDimensions
-        sizeLabel.text = T("%@ pt, %d × %d", Double(size).formatted(.number), grid?.cols ?? 0, grid?.rows ?? 0)
+        tell(T("%@ pt, %d × %d", Double(size).formatted(.number), grid?.cols ?? 0, grid?.rows ?? 0))
+    }
+
+    private func tellFit() {
+        let grid = session?.terminal.terminalDimensions
+        let text = T("Fits, %d × %d", grid?.cols ?? 0, grid?.rows ?? 0)
+        tell(text)
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    /// A few words in the middle that leave by themselves.
+    private func tell(_ text: String) {
+        sizeLabel.text = text
         sizeLabel.alpha = 1
         hideSizeLabel?.cancel()
         hideSizeLabel = Task { [weak self] in

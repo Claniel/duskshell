@@ -36,6 +36,8 @@ final class Session: Identifiable {
     private(set) var letters = TerminalSize(columns: 80, rows: 24)
 
     @ObservationIgnored let terminal: DuskTerminalView
+    @ObservationIgnored let suggester = Suggester()
+    let fitter = ScreenFitter()
     /// Text that would be carried out line by line. Somebody has to say yes first.
     var pasteToConfirm: String?
 
@@ -60,6 +62,8 @@ final class Session: Identifiable {
         terminal = DuskTerminalView(settings: .shared)
         terminal.session = self
         terminal.terminalDelegate = self
+        suggester.session = self
+        fitter.session = self
     }
 
     var isPractice: Bool { serverID == nil }
@@ -197,9 +201,12 @@ final class Session: Identifiable {
             attempts = 0
             policy.isReady()
             phase = .open
+            suggester.begin()
+            fitter.begin()
             if letters != sentSize { sendSize() }
             UIAccessibility.post(notification: .announcement, argument: T("Connected"))
         case .output(let bytes):
+            fitter.output(bytes)
             terminal.feed(byteArray: bytes[...])
             terminal.outputArrived()
         case .closed(let reason):
@@ -242,8 +249,23 @@ final class Session: Identifiable {
         reader = nil
         writer?.finish()
         writer = nil
-        if let old = connection { Task.detached { await old.close() } }
+        let stay = fitter.takeStay()
+        if let old = connection { Task.detached { await Self.leave(old, stay) } }
         connection = nil
+    }
+
+    /// Those who are in the same `screen` get their size back before the connection ends. That may take a second, no more.
+    private nonisolated static func leave(_ connection: any TerminalConnection, _ stay: SharedScreen?) async {
+        if let stay {
+            // Closing it ends the question too.
+            let limit = Task {
+                try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled { await connection.close() }
+            }
+            await connection.giveSizeBack(stay)
+            limit.cancel()
+        }
+        await connection.close()
     }
 
     func close() {
@@ -281,14 +303,14 @@ final class Session: Identifiable {
         guard !isPractice, isLive else { return }
         retry?.cancel()
         proof?.answer(nil)
-        let old = connection
+        let old = connection, stay = fitter.takeStay()
         connection = nil
         reader?.cancel()
         reader = nil
         writer?.finish()
         writer = nil
         phase = .asleep
-        await old?.close()
+        if let old { await Self.leave(old, stay) }
     }
 
     /// The app is in front again, or the internet is back.
@@ -307,6 +329,8 @@ final class Session: Identifiable {
 
     func send(_ bytes: [UInt8]) {
         guard phase == .open, !bytes.isEmpty else { return }
+        suggester.sent(bytes)
+        fitter.sent(bytes)
         writer?.yield(.bytes(bytes))
     }
 
@@ -339,24 +363,41 @@ final class Session: Identifiable {
     }
 
     /// The saved password, for `sudo`. Without Return, and it is never shown.
-    var hasPassword: Bool { saved?.login == .password && serverID != nil }
+    var hasPassword: Bool { saved?.hasPassword == true }
 
     func typePassword() {
         guard let serverID, hasPassword, let password = Keychain.read(.password, for: serverID) else { return }
         terminal.unmark()
         terminal.backToTheEnd()
+        suggester.beSilent()
         send(Array(password.utf8))
     }
 
     /// What was typed on the server before. It is shown and forgotten, never stored: it can hold passwords.
-    func history() async -> HistoryAnswer {
-        guard phase == .open, let connection else { return .noAnswer }
-        return await connection.history()
+    func history() async -> HistoryAnswer { await openConnection?.history() ?? .noAnswer }
+
+    // MARK: Next to the terminal
+
+    /// Can be asked something.
+    var openConnection: (any TerminalConnection)? { phase == .open ? connection : nil }
+
+    func typedBefore() async -> [String]? { await openConnection?.typedBefore() }
+    func sessions(of program: SessionProgram) async -> [RunningSession]? { await openConnection?.sessions(of: program) }
+    func facts() async -> ConnectionFacts? { await openConnection?.facts() }
+
+    /// What stands around the cursor, for the suggestions. nil while a program has the whole screen. In `screen` and
+    /// `tmux` there may be a shell nevertheless.
+    var rowsWhileTyping: RowsAtCursor? {
+        guard phase == .open, !hasFullScreenProgram else { return nil }
+        return terminal.rowsAtCursor()
     }
+
+    var hasFullScreenProgram: Bool { terminal.terminalInputStateSnapshot()?.isAlternateBuffer == true && !fitter.isShared }
 
     private func sendSize() {
         sentSize = letters
         writer?.yield(.size(letters))
+        fitter.sizeSent()
     }
 
     // MARK: Marking

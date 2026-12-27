@@ -32,12 +32,34 @@ struct TerminalScreen: View {
         } message: { text in
             Text(T("The server may carry out every line at once.") + "\n\n" + String(text.prefix(300)))
         }
+        .alert(fitTitle, isPresented: Binding(get: { session.fitter.trouble != nil }, set: { if !$0 { session.fitter.trouble = nil } }), presenting: session.fitter.trouble) { trouble in
+            if trouble == .cannot {
+                Button(T("Press the keys")) { session.fitter.pressKeys() }
+                Button(T("Cancel"), role: .cancel) {}
+            } else {
+                Button(T("OK")) {}
+            }
+        } message: { trouble in
+            switch trouble {
+            case .tmux: Text(T("tmux does this by itself. It takes the size of whoever typed last, older versions take the smallest."))
+            case .nothingShared: Text(T("The server says that this terminal is not in a session of screen."))
+            default: Text(T("The app cannot reach the session from outside. If you are in screen, it can press ctrl and a, then F for you. Any other program would get these keys too."))
+            }
+        }
         .onChange(of: keepsAwake, initial: true) { UIApplication.shared.isIdleTimerDisabled = keepsAwake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task { await note.showOnce() }
     }
 
     private var keepsAwake: Bool { settings.staysAwake && session.phase == .open }
+
+    private var fitTitle: String {
+        switch session.fitter.trouble {
+        case .tmux: T("Nothing to do")
+        case .nothingShared: T("Nothing is shared here")
+        default: T("Press the keys of screen?")
+        }
+    }
 
     private var pasteTitle: String {
         let lines = session.pasteToConfirm.map(Pasting.lines(in:)) ?? 0
@@ -173,7 +195,7 @@ struct PillBar: View {
         Section(session.saved.map { "\(session.title), \($0.address)" } ?? session.title) {
             Button { manager.showLists() } label: { Label(T("All servers"), systemImage: "chevron.left") }
                 .onAppear { note.leave() }
-            Button { manager.openAnother(like: session) } label: { Label(T("One more terminal here"), systemImage: "plus") }
+            Button { manager.openAnother(like: session) } label: { Label(T("New terminal here"), systemImage: "plus") }
         }
         let others = manager.open.filter { $0.id != session.id }
         if !others.isEmpty {
@@ -183,11 +205,22 @@ struct PillBar: View {
                 }
             }
         }
+        // One section and short names: on most phones all of it fits above the keyboard.
         Section {
+            if !session.isPractice {
+                Button { Task { await session.fitter.fitByHand() } } label: {
+                    Label(T("Fit to this screen"), systemImage: "arrow.down.right.and.arrow.up.left")
+                }
+                Button { manager.wanted = .protection(session) } label: { Label(T("Encryption"), systemImage: "lock") }
+            }
             Button { session.terminal.selectAll(nil) } label: { Label(T("Select all"), systemImage: "selection.pin.in.out") }
-            Button { AppSettings.shared.changeLetters(by: 1) } label: { Label(T("Bigger letters"), systemImage: "textformat.size.larger") }
-            Button { AppSettings.shared.changeLetters(by: -1) } label: { Label(T("Smaller letters"), systemImage: "textformat.size.smaller") }
             Button { manager.wanted = .help } label: { Label(T("Help"), systemImage: "questionmark.circle") }
+            // Last, because it brings its own lines above and below.
+            ControlGroup {
+                Button { AppSettings.shared.changeLetters(by: -1) } label: { Label(T("Smaller letters"), systemImage: "textformat.size.smaller") }
+                Button { AppSettings.shared.changeLetters(by: 1) } label: { Label(T("Bigger letters"), systemImage: "textformat.size.larger") }
+            }
+            .controlGroupStyle(.compactMenu)
         }
         Button(role: .destructive) { manager.close(session) } label: { Label(T("Disconnect"), systemImage: "xmark") }
     }

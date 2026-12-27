@@ -42,5 +42,18 @@ public protocol TerminalConnection: Sendable {
     /// What was typed on this server before. Only read when somebody wants to see it, and never stored: it can hold
     /// passwords.
     func history() async -> HistoryAnswer
+    /// The same, every line as often as it was typed and the oldest first, to suggest what one types often. nil: it
+    /// cannot be read.
+    func typedBefore() async -> [String]?
+    /// The sessions of `screen` or `tmux` that run on the server. nil: it cannot be asked.
+    func sessions(of program: SessionProgram) async -> [RunningSession]?
+    /// Which program has our terminal. Asked next to it, so nothing is typed into that program.
+    func surroundings() async -> Surroundings
+    /// Tells a session of `screen` to take the size of our terminal, although others are in it too.
+    func fit(_ screen: SharedScreen) async -> FitAnswer
+    /// After leaving it, or shortly before the connection ends: those who are still in get their size back.
+    func giveSizeBack(_ screen: SharedScreen) async
+    /// What protects the connection. nil: there is none.
+    func facts() async -> ConnectionFacts?
     func close() async
 }

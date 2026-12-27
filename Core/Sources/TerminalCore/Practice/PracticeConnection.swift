@@ -42,6 +42,24 @@ public actor PracticeConnection: TerminalConnection {
         return .commands(ShellHistory.newestFirst(shell.typed))
     }
 
+    public func typedBefore() -> [String]? {
+        guard let shell, !isOver else { return nil }
+        return shell.typed
+    }
+
+    public func sessions(of program: SessionProgram) -> [RunningSession]? {
+        guard shell != nil, !isOver else { return nil }
+        return program == .screen ? PracticeShell.screens : []
+    }
+
+    /// Nobody else is here.
+    public func surroundings() -> Surroundings { .nothingShared }
+    public func fit(_ screen: SharedScreen) -> FitAnswer { .cannot }
+    public func giveSizeBack(_ screen: SharedScreen) {}
+
+    /// Nothing leaves the phone, so there is nothing to encrypt.
+    public func facts() -> ConnectionFacts? { nil }
+
     public func close() {
         finish(.closed)
     }
